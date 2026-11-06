@@ -62,7 +62,7 @@ Prefix both commands with the port overrides above when using non-default ports.
 
 ## Backend Today
 
-- FastAPI + Strawberry GraphQL at `/graphql` (GraphiQL enabled, query depth limited to 8)
+- FastAPI + Strawberry GraphQL at `/graphql` (GraphiQL enabled, query depth limited to 8, at most 10 aliases and 1500 tokens per document)
 - Async SQLAlchemy 2.x, Alembic migrations applied on start
 - SQLAlchemy models and a nutrition target calculation service
 - JWT auth: `register`, `login`, `refreshToken`, and `me` (Argon2 password hashing, stateless refresh tokens with no revocation)

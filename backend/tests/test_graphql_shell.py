@@ -1,8 +1,9 @@
 import logging
+import time
 
 import strawberry
 from fastapi import FastAPI
-from graphql import GraphQLError
+from graphql import GraphQLError, get_introspection_query
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from strawberry.fastapi import GraphQLRouter
@@ -113,3 +114,38 @@ async def test_unexpected_errors_are_logged_without_query_text(session_factory, 
     records = [r for r in caplog.records if r.levelno >= logging.ERROR]
     assert [r.getMessage() for r in records] == ["Unexpected resolver error"]
     assert records[0].exc_info and isinstance(records[0].exc_info[1], RuntimeError)
+
+
+def fragment_multiplied_introspection(n: int) -> str:
+    def level(prefix: str, field: str, child: str) -> str:
+        return " ".join(f"{prefix}{i}: {field} {{ ...{child} }}" for i in range(n))
+
+    return (
+        "{ __schema { ...S } } "
+        f"fragment S on __Schema {{ {level('t', 'types', 'T')} }} "
+        f"fragment T on __Type {{ {level('f', 'fields', 'F')} }} "
+        f"fragment F on __Field {{ {' '.join(f'y{i}: type {{ name }}' for i in range(n))} }}"
+    )
+
+
+async def test_width_attacks_on_introspection_are_rejected_before_execution(client):
+    started = time.monotonic()
+    aliased = await gql(client, fragment_multiplied_introspection(16))
+    assert "aliases" in aliased["errors"][0]["message"].lower()
+    assert "data" not in aliased or aliased["data"] is None
+
+    unaliased = await gql(client, "{ " + "__typename " * 3000 + "}")
+    assert "token" in unaliased["errors"][0]["message"].lower()
+    assert time.monotonic() - started < 1.5
+
+
+async def test_standard_introspection_query_still_passes_the_limits(client):
+    query = get_introspection_query(
+        descriptions=True,
+        input_value_deprecation=True,
+        specified_by_url=True,
+        schema_description=True,
+        directive_is_repeatable=True,
+    )
+    result = await gql(client, query)
+    assert "errors" not in result

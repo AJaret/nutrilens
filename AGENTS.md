@@ -82,7 +82,7 @@ Current endpoint behavior:
 Conventions:
 
 - Expected errors are `GraphQLError` with `extensions.code` (see `app/gql/errors.py`); anything else is masked as `INTERNAL_SERVER_ERROR`.
-- Query depth is limited to 8.
+- Query cost is limited by depth (8), aliases (10), and tokens (1500); the depth limiter alone ignores introspection fields and width.
 - Error codes: `BAD_USER_INPUT`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `UNAUTHENTICATED`.
 - Refresh tokens are stateless with no revocation (documented shortcut in `core/security.py`).
 - The app refuses to start with the default or a short (under 32 characters) `SECRET_KEY` unless `ENVIRONMENT` is explicitly `development` or `test` (case-insensitive); an unset `ENVIRONMENT` counts as production. Compose sets `development` by default.

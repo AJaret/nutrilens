@@ -23,7 +23,7 @@ The repository holds an 843-line FastAPI scaffold that has never worked end to e
 - `PyJWT` replaces `python-jose`; `pwdlib[argon2]` replaces `passlib`.
 - Open one database session per resolver: async field resolvers can run concurrently, so a request-wide session is unsafe.
 - Stateless refresh tokens with no server-side revocation for the MVP; document this in the README.
-- GraphiQL and introspection stay enabled publicly as portfolio documentation, protected by a query depth limit.
+- GraphiQL and introspection stay enabled publicly as portfolio documentation, protected by depth, alias, and token limits (depth alone does not bound introspection width).
 - The server computes meal item nutrition from food and quantity, and snapshots the food name.
 - Claude implements; the owner supervises through one PR per slice and tests on an Android phone. No emulator is possible on the dev machine (Xen VM without `/dev/kvm`).
 

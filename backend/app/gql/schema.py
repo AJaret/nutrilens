@@ -1,5 +1,5 @@
 import strawberry
-from strawberry.extensions import QueryDepthLimiter
+from strawberry.extensions import MaxAliasesLimiter, MaxTokensLimiter, QueryDepthLimiter
 from strawberry.types import Info
 
 from app.gql.context import Context
@@ -9,6 +9,11 @@ from app.models import User as UserModel
 from app.services import auth_service
 
 MAX_QUERY_DEPTH = 8
+# The depth limiter ignores introspection fields and never bounds width, so aliases
+# multiplied through fragments could stall the single-process server.
+# The standard introspection query uses no aliases and about 200 tokens.
+MAX_ALIASES = 10
+MAX_TOKENS = 1500
 
 
 def _payload(user: UserModel) -> AuthPayload:
@@ -57,7 +62,12 @@ def build_schema(query: type, mutation: type | None = None) -> strawberry.Schema
     return Schema(
         query=query,
         mutation=mutation,
-        extensions=[lambda: QueryDepthLimiter(max_depth=MAX_QUERY_DEPTH), mask_errors_extension],
+        extensions=[
+            lambda: QueryDepthLimiter(max_depth=MAX_QUERY_DEPTH),
+            lambda: MaxAliasesLimiter(max_alias_count=MAX_ALIASES),
+            lambda: MaxTokensLimiter(max_token_count=MAX_TOKENS),
+            mask_errors_extension,
+        ],
     )
 
 
