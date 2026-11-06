@@ -1,3 +1,5 @@
+import logging
+
 import strawberry
 from fastapi import FastAPI
 from graphql import GraphQLError
@@ -96,3 +98,18 @@ async def test_probe_schema_behaviour(session_factory):
 def test_app_error_is_a_graphql_error_with_code():
     error = app_error("m", "C")
     assert isinstance(error, GraphQLError) and error.extensions == {"code": "C"}
+
+
+async def test_unexpected_errors_are_logged_without_query_text(session_factory, caplog):
+    app = FastAPI()
+    app.include_router(
+        GraphQLRouter(build_schema(ProbeQuery), context_getter=lambda: Context(session_factory)),
+        prefix="/graphql",
+    )
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        with caplog.at_level(logging.ERROR):
+            await gql(client, "{ boom }")
+            await gql(client, "{ expected }")
+    records = [r for r in caplog.records if r.levelno >= logging.ERROR]
+    assert [r.getMessage() for r in records] == ["Unexpected resolver error"]
+    assert records[0].exc_info and isinstance(records[0].exc_info[1], RuntimeError)

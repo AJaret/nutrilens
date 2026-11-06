@@ -3,7 +3,7 @@ from strawberry.extensions import QueryDepthLimiter
 from strawberry.types import Info
 
 from app.gql.context import Context
-from app.gql.errors import mask_errors_extension
+from app.gql.errors import log_unexpected_errors, mask_errors_extension
 from app.gql.types import AuthPayload, LoginInput, RegisterInput, TokenPair, User
 from app.models import User as UserModel
 from app.services import auth_service
@@ -48,8 +48,13 @@ class Mutation:
         return TokenPair(access_token=access, refresh_token=refresh)
 
 
+class Schema(strawberry.Schema):
+    def process_errors(self, errors, execution_context=None) -> None:
+        log_unexpected_errors(errors)
+
+
 def build_schema(query: type, mutation: type | None = None) -> strawberry.Schema:
-    return strawberry.Schema(
+    return Schema(
         query=query,
         mutation=mutation,
         extensions=[lambda: QueryDepthLimiter(max_depth=MAX_QUERY_DEPTH), mask_errors_extension],

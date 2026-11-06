@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import time
 import uuid
 
@@ -206,3 +207,17 @@ async def test_schema_never_exposes_password_hash(client):
     result = await gql(client, '{ __type(name: "User") { fields { name } } }')
     names = {f["name"] for f in result["data"]["__type"]["fields"]}
     assert names == {"id", "name", "email", "createdAt", "updatedAt"}
+
+
+async def test_failed_requests_never_log_passwords(client, caplog):
+    secret = "PLAINTEXT-pw-123"
+    inline = f'mutation {{ login(input: {{email: "nobody@example.com", password: "{secret}"}}) {{ user {{ id }} }} }}'
+    inline_register = (
+        f'mutation {{ register(input: {{name: "Ana", email: "bad", password: "{secret}"}}) {{ user {{ id }} }} }}'
+    )
+    missing_field = {"input": {"password": secret}}
+    with caplog.at_level(logging.DEBUG):
+        assert code_of(await gql(client, inline)) == "INVALID_CREDENTIALS"
+        assert code_of(await gql(client, inline_register)) == "BAD_USER_INPUT"
+        assert "errors" in await gql(client, LOGIN, missing_field)
+    assert secret not in caplog.text

@@ -16,10 +16,15 @@ def should_mask_error(error: GraphQLError) -> bool:
     # Syntax/validation errors have no original error; app errors wrap a GraphQLError.
     # Anything else is unexpected and must not leak SQL or internals.
     original = error.original_error
-    if original is None or isinstance(original, GraphQLError):
-        return False
-    logger.error("Unexpected resolver error", exc_info=original)
-    return True
+    return original is not None and not isinstance(original, GraphQLError)
+
+
+def log_unexpected_errors(errors: list[GraphQLError]) -> None:
+    # Never log str(error): it embeds the failing source line and coerced input values,
+    # which carry plaintext passwords for login and register.
+    for error in errors:
+        if should_mask_error(error):
+            logger.error("Unexpected resolver error", exc_info=error.original_error)
 
 
 class MaskUnexpectedErrors(MaskErrors):
