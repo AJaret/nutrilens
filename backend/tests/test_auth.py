@@ -155,22 +155,31 @@ async def test_me_requires_authentication(client):
     assert code_of(response.json()) == "UNAUTHENTICATED"
 
 
-def bad_tokens(type_="access"):
+def bad_tokens(type_="access", sub=None):
+    # Every variant except "random user" and "non-uuid sub" carries a real user's id, so only
+    # token verification can reject it; a random sub would be rejected by the user lookup anyway.
     return {
-        "expired": make_token(type_=type_, expires_in=-10),
+        "expired": make_token(sub=sub, type_=type_, expires_in=-10),
         "malformed": "not.a.jwt",
-        "wrong signature": make_token(type_=type_, key="x" * 40),
-        "other algorithm": make_token(type_=type_, algorithm="HS512"),
+        "wrong signature": make_token(sub=sub, type_=type_, key="x" * 40),
+        "other algorithm": make_token(sub=sub, type_=type_, algorithm="HS512"),
         "non-uuid sub": make_token(type_=type_, sub="not-a-uuid"),
-        "missing exp": make_token(type_=type_, drop=("exp",)),
-        "missing type": make_token(drop=("type",)),
+        "missing exp": make_token(sub=sub, type_=type_, drop=("exp",)),
+        "missing type": make_token(sub=sub, drop=("type",)),
         "random user": make_token(type_=type_),
     }
 
 
+async def registered_user_id(client):
+    return (await register(client))["data"]["register"]["user"]["id"]
+
+
 @pytest.mark.parametrize("name", list(bad_tokens()))
 async def test_me_rejects_bad_tokens(client, name):
-    assert code_of(await gql(client, ME, token=bad_tokens()[name])) == "UNAUTHENTICATED"
+    user_id = await registered_user_id(client)
+    # Positive control: the same sub is accepted with a valid token.
+    assert "errors" not in await gql(client, ME, token=make_token(sub=user_id))
+    assert code_of(await gql(client, ME, token=bad_tokens("access", user_id)[name])) == "UNAUTHENTICATED"
 
 
 async def test_me_rejects_refresh_token_used_as_access(client):
@@ -192,7 +201,9 @@ async def test_refresh_rejects_access_token_used_as_refresh(client):
 
 @pytest.mark.parametrize("name", list(bad_tokens()))
 async def test_refresh_rejects_bad_tokens(client, name):
-    token = bad_tokens("refresh")[name]
+    user_id = await registered_user_id(client)
+    assert "errors" not in await gql(client, REFRESH, {"t": make_token(sub=user_id, type_="refresh")})
+    token = bad_tokens("refresh", user_id)[name]
     assert code_of(await gql(client, REFRESH, {"t": token})) == "UNAUTHENTICATED"
 
 
