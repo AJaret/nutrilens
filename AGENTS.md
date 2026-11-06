@@ -20,7 +20,7 @@ Primary stack for Phase 1:
 
 - Mobile: Flutter
 - Web: Next.js + TypeScript
-- Backend: FastAPI + SQLAlchemy 2.x + Alembic + JWT
+- Backend: FastAPI + Strawberry GraphQL + SQLAlchemy 2.x + Alembic + JWT
 - Database: PostgreSQL
 - Infra: Docker Compose
 
@@ -161,31 +161,5 @@ Target for the next agent:
 - Prefer the smallest correct change.
 - Keep backend logic centralized and consistent.
 - Do not remove or overwrite user changes you did not make.
-- If you make substantial progress, update the log below.
-- Keep this file current after meaningful milestones.
-
-## Progress Log
-
-### 2026-04-18
-
-- Reviewed repository state and confirmed it started effectively empty.
-- Defined the initial monorepo layout with `backend/`, `mobile/`, `web/`, and `docs/`.
-- Added root documentation in `README.md`.
-- Added planning notes in `docs/roadmap.md`.
-- Added `.env.example`.
-- Added root `docker-compose.yml` for PostgreSQL and FastAPI.
-- Added backend `Dockerfile` and `requirements.txt`.
-- Added FastAPI application scaffold and versioned routing.
-- Added placeholder endpoint modules for all MVP resources.
-- Added SQLAlchemy models for the initial MVP schema.
-- Added Pydantic schemas for auth, profile, goals, foods, meals, dashboard, and progress.
-- Added JWT/password helpers in `backend/app/core/security.py`.
-- Added nutrition goal calculation logic in `backend/app/services/goal_service.py`.
-- Added Alembic config and an initial schema migration.
-- Extended `.gitignore` to cover Next.js and Flutter artifacts.
-- Verified backend Python syntax with `python -m compileall backend`.
-- Added this `AGENTS.md` handoff file to keep shared project context and progress history current.
-
-## How To Update This File
-
-After each meaningful implementation step, append a short bullet to the current date in `Progress Log` or add a new date section.
+- Track progress in Engram (project `nutrilens`), not in this file.
+- Keep the stack and architecture sections here accurate when they change.

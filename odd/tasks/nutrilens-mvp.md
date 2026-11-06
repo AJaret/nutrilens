@@ -1,0 +1,83 @@
+# NutriLens Phase 1 MVP
+
+Engram mirror: topic `odd/nutrilens-mvp/tasks`, project `nutrilens`.
+
+## Objective
+
+Ship a working calorie and nutrition tracker by 2026-12-20: GraphQL backend plus Flutter app, end to end, as the main portfolio project for a January 2027 job search.
+
+## Problem and why
+
+The repository holds an 843-line FastAPI scaffold that has never worked end to end: the initial migration fails on a fresh database and password hashing fails on a fresh build. There is no client code.
+
+## Scope
+
+- In: JWT auth, profile, goal calculation, seeded food catalog, manual meals, daily dashboard, weight history; Flutter client for all of it.
+- Out of the Dec 20 cut: web client (and the CORS it needs) unless time remains; everything listed as out of scope in `docs/roadmap.md`.
+- End of MVP: English README with captures or GIF, architecture diagram, one-command run, technical decisions; deployed API; APK on GitHub Releases.
+
+## Constraints and decisions
+
+- Stack: Python, FastAPI, Strawberry GraphQL at `/graphql`, SQLAlchemy 2 async with psycopg, Alembic, PostgreSQL 16. Flutter client uses `graphql_flutter`.
+- REST remains only for `GET /` and `GET /health`.
+- `PyJWT` replaces `python-jose`; `pwdlib[argon2]` replaces `passlib`.
+- Open one database session per resolver: async field resolvers can run concurrently, so a request-wide session is unsafe.
+- Stateless refresh tokens with no server-side revocation for the MVP; document this in the README.
+- GraphiQL and introspection stay enabled publicly as portfolio documentation, protected by a query depth limit.
+- The server computes meal item nutrition from food and quantity, and snapshots the food name.
+- Claude implements; the owner supervises through one PR per slice and tests on an Android phone. No emulator is possible on the dev machine (Xen VM without `/dev/kvm`).
+
+## Working mode
+
+- TDD: on. Source: owner's global configuration (Strict TDD Mode). Runner: `pytest` inside the compose `api` service.
+- Delivery strategy: `stacked-to-main`, one PR per slice, recorded as the plan the owner approved on 2026-11-06.
+- Commits: Conventional Commits, no AI attribution.
+- RDD: off (global), so no native review. Each slice gets an independent diff review.
+
+## Checklist
+
+### Slice 1: Foundation and auth (by Nov 15)
+
+- [ ] T1.1 Repair the foundation: migration, enum values, startup migrations, DB healthcheck. Route: delegated (2+ non-trivial files).
+- [ ] T1.2 Replace REST stubs with the GraphQL schema shell, keeping `/` and `/health`. Route: delegated.
+- [ ] T1.3 Auth: `register`, `login`, `refreshToken`, `me`. Route: delegated.
+- [ ] T1.4 Install Flutter and Android tooling. Blocked on the owner's approval.
+- [ ] T1.5 Flutter scaffold with login, register, and persisted session. Blocked on T1.4.
+- [ ] T1.6 CI and first deployment. Blocked on the owner's Render and Neon accounts.
+
+### Slice 2: Profile and goals (by Nov 22)
+
+- [ ] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas.
+- [ ] T2.2 Flutter onboarding flow.
+
+### Slice 3: Foods and meals (by Nov 29)
+
+- [ ] T3.1 Food catalog seed and search.
+- [ ] T3.2 Meal CRUD with server-computed nutrition and name snapshots; add the snapshot column.
+- [ ] T3.3 Flutter daily meal view and add-meal flow.
+
+### Slice 4: Dashboard (by Dec 6)
+
+- [ ] T4.1 Daily summary including `targetCalories`, using the profile timezone for "today".
+- [ ] T4.2 Flutter dashboard.
+
+### Slice 5: Weight progress (by Dec 13)
+
+- [ ] T5.1 Weight logs and history.
+- [ ] T5.2 Flutter history and trend chart.
+
+### Release (by Dec 20)
+
+- [ ] T6.1 English README, GIF, architecture diagram, technical decisions.
+- [ ] T6.2 APK built by GitHub Actions and attached to a Release.
+- [ ] T6.3 Final deployment check.
+
+If behind schedule, cut meal editing first, then the weight chart.
+
+## Progress and evidence
+
+- 2026-11-06: Plan approved. Branch `feat/graphql-auth-foundation` created.
+
+## Next step
+
+T1.1.
