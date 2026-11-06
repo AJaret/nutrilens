@@ -85,7 +85,7 @@ Conventions:
 - Query depth is limited to 8.
 - Error codes: `BAD_USER_INPUT`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `UNAUTHENTICATED`.
 - Refresh tokens are stateless with no revocation (documented shortcut in `core/security.py`).
-- `ENVIRONMENT=production` makes the app refuse to start with the default or a short (under 32 characters) `SECRET_KEY`.
+- The app refuses to start with the default or a short (under 32 characters) `SECRET_KEY` unless `ENVIRONMENT` is explicitly `development` or `test` (case-insensitive); an unset `ENVIRONMENT` counts as production. Compose sets `development` by default.
 - Each resolver opens its own session from `info.context.session_factory`; never share one `AsyncSession` across a request.
 
 ## Database Models Present

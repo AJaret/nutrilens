@@ -67,6 +67,6 @@ Prefix both commands with the port overrides above when using non-default ports.
 - SQLAlchemy models and a nutrition target calculation service
 - JWT auth: `register`, `login`, `refreshToken`, and `me` (Argon2 password hashing, stateless refresh tokens with no revocation)
 - Profile, meals, and the rest follow the plan in `odd/tasks/nutrilens-mvp.md`
-- Set `ENVIRONMENT=production` and a `SECRET_KEY` of 32+ characters when deploying; the app refuses to start otherwise
+- Set a `SECRET_KEY` of 32+ characters when deploying; the app refuses to start with a weak key unless `ENVIRONMENT` is explicitly `development` or `test` (it defaults to production)
 
 Detailed planning notes live in `docs/roadmap.md`.
