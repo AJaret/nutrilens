@@ -1,16 +1,51 @@
 import strawberry
 from strawberry.extensions import QueryDepthLimiter
+from strawberry.types import Info
 
+from app.gql.context import Context
 from app.gql.errors import mask_errors_extension
+from app.gql.types import AuthPayload, LoginInput, RegisterInput, TokenPair, User
+from app.models import User as UserModel
+from app.services import auth_service
 
 MAX_QUERY_DEPTH = 8
+
+
+def _payload(user: UserModel) -> AuthPayload:
+    access_token, refresh_token = auth_service.issue_tokens(user)
+    return AuthPayload(
+        user=User.from_model(user),
+        tokens=TokenPair(access_token=access_token, refresh_token=refresh_token),
+    )
 
 
 @strawberry.type
 class Query:
     @strawberry.field
-    def ping(self) -> str:
-        return "pong"
+    async def me(self, info: Info[Context, None]) -> User:
+        user = await auth_service.authenticate(
+            info.context.session_factory, info.context.request.headers.get("authorization")
+        )
+        return User.from_model(user)
+
+
+@strawberry.type
+class Mutation:
+    @strawberry.mutation
+    async def register(self, info: Info[Context, None], input: RegisterInput) -> AuthPayload:
+        user = await auth_service.register(info.context.session_factory, input.name, input.email, input.password)
+        return _payload(user)
+
+    @strawberry.mutation
+    async def login(self, info: Info[Context, None], input: LoginInput) -> AuthPayload:
+        user = await auth_service.login(info.context.session_factory, input.email, input.password)
+        return _payload(user)
+
+    @strawberry.mutation
+    async def refresh_token(self, info: Info[Context, None], refresh_token: str) -> TokenPair:
+        user = await auth_service.refresh(info.context.session_factory, refresh_token)
+        access, refresh = auth_service.issue_tokens(user)
+        return TokenPair(access_token=access, refresh_token=refresh)
 
 
 def build_schema(query: type, mutation: type | None = None) -> strawberry.Schema:
@@ -21,4 +56,4 @@ def build_schema(query: type, mutation: type | None = None) -> strawberry.Schema
     )
 
 
-schema = build_schema(Query)
+schema = build_schema(Query, Mutation)

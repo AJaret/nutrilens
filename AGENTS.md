@@ -63,10 +63,11 @@ Recommended implementation order:
 
 ## Backend Status
 
-GraphQL shell only. No business flow is implemented yet.
+Auth is implemented over GraphQL. Profile, goals, foods, meals, dashboard, and weight flows are not.
 
 - FastAPI app in `backend/app/main.py` with Strawberry mounted at `/graphql` (GraphiQL on).
-- `backend/app/gql/`: context, error contract, and schema factory.
+- `backend/app/gql/`: context, error contract, GraphQL types, and schema (`register`, `login`, `refreshToken`, `me`).
+- `backend/app/services/auth_service.py` and `backend/app/core/security.py`: auth rules, Argon2 hashing (off the event loop), and JWT helpers.
 - `backend/app/db/session.py`: async SQLAlchemy engine and session factory.
 - SQLAlchemy models for all MVP resources, initial Alembic migration (applied on container start).
 - Goal calculation service in `backend/app/services/goal_service.py` (not wired to GraphQL yet).
@@ -75,13 +76,16 @@ Current endpoint behavior:
 
 - `GET /` returns name, status, and `docs: "/graphql"`
 - `GET /health` returns `{"status": "ok"}`
-- `/graphql` exposes only a placeholder `ping` query
+- `/graphql` exposes `register`, `login`, `refreshToken` mutations and the `me` query (Bearer access token)
 - FastAPI `/docs`, `/redoc`, `/openapi.json` are disabled
 
 Conventions:
 
 - Expected errors are `GraphQLError` with `extensions.code` (see `app/gql/errors.py`); anything else is masked as `INTERNAL_SERVER_ERROR`.
 - Query depth is limited to 8.
+- Error codes: `BAD_USER_INPUT`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `UNAUTHENTICATED`.
+- Refresh tokens are stateless with no revocation (documented shortcut in `core/security.py`).
+- `ENVIRONMENT=production` makes the app refuse to start with the default or a short (under 32 characters) `SECRET_KEY`.
 - Each resolver opens its own session from `info.context.session_factory`; never share one `AsyncSession` across a request.
 
 ## Database Models Present
@@ -102,6 +106,8 @@ Conventions:
 - `docker-compose.yml`
 - `backend/app/main.py`
 - `backend/app/gql/`
+- `backend/app/services/auth_service.py`
+- `backend/app/core/security.py`
 - `backend/app/models/`
 - `backend/app/services/goal_service.py`
 - `backend/alembic/versions/20260418_0001_initial_schema.py`
@@ -119,15 +125,15 @@ Tests abort unless `POSTGRES_DB` ends with `_test`.
 
 ## Known Gaps
 
-- No auth flow yet
+- No refresh token revocation; no rate limiting on login
 - No food seed script yet
-- Test suite covers migrations, enum persistence, and the GraphQL shell only
+- Test suite covers migrations, enum persistence, the GraphQL shell, auth, and settings
 - No Flutter app scaffold yet
 - No Next.js app scaffold yet
 
 ## Next Recommended Work
 
-Follow `odd/tasks/nutrilens-mvp.md`. Next: auth (`register`, `login`, `refreshToken`, `me`).
+Follow `odd/tasks/nutrilens-mvp.md`. Next: Flutter tooling (T1.4) and scaffold (T1.5), then profile and goals (slice 2).
 
 ## Working Rules For Future Agents
 
