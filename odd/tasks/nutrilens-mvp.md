@@ -38,9 +38,9 @@ The repository holds an 843-line FastAPI scaffold that has never worked end to e
 
 ### Slice 1: Foundation and auth (by Nov 15)
 
-- [ ] T1.1 Repair the foundation: migration, enum values, startup migrations, DB healthcheck. Route: delegated (2+ non-trivial files).
-- [ ] T1.2 Replace REST stubs with the GraphQL schema shell, keeping `/` and `/health`. Route: delegated.
-- [ ] T1.3 Auth: `register`, `login`, `refreshToken`, `me`. Route: delegated.
+- [x] T1.1 Repair the foundation: migration, enum values, startup migrations, DB healthcheck. Route: delegated (2+ non-trivial files).
+- [x] T1.2 Replace REST stubs with the GraphQL schema shell, keeping `/` and `/health`. Route: delegated.
+- [x] T1.3 Auth: `register`, `login`, `refreshToken`, `me`. Route: delegated.
 - [ ] T1.4 Install Flutter and Android tooling. Blocked on the owner's approval.
 - [ ] T1.5 Flutter scaffold with login, register, and persisted session. Blocked on T1.4.
 - [ ] T1.6 CI and first deployment. Blocked on the owner's Render and Neon accounts.
@@ -77,7 +77,10 @@ If behind schedule, cut meal editing first, then the weight chart.
 ## Progress and evidence
 
 - 2026-11-06: Plan approved. Branch `feat/graphql-auth-foundation` created.
+- 2026-11-06: T1.1 done in `f0a9842`. RED: fresh-DB migration failed with `DuplicateObject sex_enum`, then enum insert failed with `invalid input value for enum meal_type_enum: "BREAKFAST"`. GREEN: migration round trip and ORM enum test pass; fresh `up --build` migrated itself and `/api/v1/health` answered; the production `CMD` ran on `PORT=9999`; pytest aborts when `POSTGRES_DB` lacks the `_test` suffix.
+- 2026-11-06: T1.2 done in `64959d7`. RED: conftest import failed with `No module named app.gql`. GREEN: shell tests cover depth rejection, masked errors with `INTERNAL_SERVER_ERROR`, per-resolver sessions, GraphiQL, and disabled FastAPI docs.
+- 2026-11-06: T1.3 done in `34c719b`. RED: collection errors on missing `DEFAULT_SECRET_KEY` and auth modules. GREEN: 48 tests pass. Fresh `down -v`, `up --build -d`, `/health`, register, login, and `me` via `/graphql` all worked on ports 55432 and 18000; `down -v` left nothing behind.
 
 ## Next step
 
-T1.1.
+T1.4 (blocked on the owner's approval), after the owner reviews slice 1.
