@@ -3,8 +3,11 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 
@@ -15,6 +18,9 @@ if not settings.postgres_db.endswith("_test"):
         f"Refusing to run: POSTGRES_DB={settings.postgres_db!r} does not end with '_test'.",
         returncode=2,
     )
+
+from app.gql.context import Context, get_context  # noqa: E402
+from app.main import app  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -63,3 +69,20 @@ def clean_tables(migrated_database, sync_engine):
         ).scalars().all()
         if tables:
             conn.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture
+async def session_factory():
+    # NullPool: each test runs in its own event loop, and pooled async
+    # connections stay bound to the loop that opened them.
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    yield async_sessionmaker(engine, expire_on_commit=False)
+    await engine.dispose()
+
+
+@pytest.fixture
+async def client(session_factory):
+    app.dependency_overrides[get_context] = lambda: Context(session_factory=session_factory)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+        yield http
+    app.dependency_overrides.clear()

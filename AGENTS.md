@@ -63,39 +63,26 @@ Recommended implementation order:
 
 ## Backend Status
 
-Implemented scaffold only. Business flows are not implemented yet.
+GraphQL shell only. No business flow is implemented yet.
 
-Already created:
-
-- FastAPI app entrypoint in `backend/app/main.py`
-- API v1 router in `backend/app/api/v1/router.py`
-- endpoint modules:
-  - `auth`
-  - `profile`
-  - `goals`
-  - `foods`
-  - `meals`
-  - `dashboard`
-  - `progress`
-  - `health`
-- configuration and security helpers:
-  - `backend/app/core/config.py`
-  - `backend/app/core/security.py`
-- DB base/session:
-  - `backend/app/db/base.py`
-  - `backend/app/db/session.py`
-- SQLAlchemy models for MVP resources
-- Pydantic schemas for MVP resources
-- goal calculation service in `backend/app/services/goal_service.py`
-- Alembic config and initial migration
-- Dockerfile for backend
-- root `docker-compose.yml` for API + Postgres
+- FastAPI app in `backend/app/main.py` with Strawberry mounted at `/graphql` (GraphiQL on).
+- `backend/app/gql/`: context, error contract, and schema factory.
+- `backend/app/db/session.py`: async SQLAlchemy engine and session factory.
+- SQLAlchemy models for all MVP resources, initial Alembic migration (applied on container start).
+- Goal calculation service in `backend/app/services/goal_service.py` (not wired to GraphQL yet).
 
 Current endpoint behavior:
 
-- `/` returns API status
-- `/api/v1/health` returns health status
-- all other endpoints currently return `501 Not Implemented`
+- `GET /` returns name, status, and `docs: "/graphql"`
+- `GET /health` returns `{"status": "ok"}`
+- `/graphql` exposes only a placeholder `ping` query
+- FastAPI `/docs`, `/redoc`, `/openapi.json` are disabled
+
+Conventions:
+
+- Expected errors are `GraphQLError` with `extensions.code` (see `app/gql/errors.py`); anything else is masked as `INTERNAL_SERVER_ERROR`.
+- Query depth is limited to 8.
+- Each resolver opens its own session from `info.context.session_factory`; never share one `AsyncSession` across a request.
 
 ## Database Models Present
 
@@ -110,14 +97,15 @@ Current endpoint behavior:
 ## Key Files To Read First
 
 - `README.md`
+- `odd/tasks/nutrilens-mvp.md` (plan and checklist)
 - `docs/roadmap.md`
 - `docker-compose.yml`
 - `backend/app/main.py`
-- `backend/app/api/v1/router.py`
+- `backend/app/gql/`
 - `backend/app/models/`
-- `backend/app/schemas/`
 - `backend/app/services/goal_service.py`
 - `backend/alembic/versions/20260418_0001_initial_schema.py`
+- `backend/tests/conftest.py`
 
 ## Commands Useful For Continuing
 
@@ -131,27 +119,15 @@ Tests abort unless `POSTGRES_DB` ends with `_test`.
 
 ## Known Gaps
 
-- No real auth flow yet
-- No DB dependencies wired into endpoints yet
-- No repositories/services implemented beyond goal calculation rules
+- No auth flow yet
 - No food seed script yet
-- Test suite covers only migrations and enum persistence
+- Test suite covers migrations, enum persistence, and the GraphQL shell only
 - No Flutter app scaffold yet
 - No Next.js app scaffold yet
 
 ## Next Recommended Work
 
-Implement the first functional slice: auth.
-
-Target for the next agent:
-
-1. Create DB-backed auth service and dependencies.
-2. Implement `POST /auth/register`.
-3. Implement `POST /auth/login`.
-4. Implement `POST /auth/refresh`.
-5. Implement `GET /auth/me`.
-6. Add initial auth-related schemas if needed.
-7. Verify API boots and auth routes work.
+Follow `odd/tasks/nutrilens-mvp.md`. Next: auth (`register`, `login`, `refreshToken`, `me`).
 
 ## Working Rules For Future Agents
 

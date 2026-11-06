@@ -5,7 +5,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     project_name: str = "NutriLens API"
-    api_v1_prefix: str = "/api/v1"
 
     postgres_db: str = "nutrilens"
     postgres_user: str = "nutrilens"

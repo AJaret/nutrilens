@@ -41,7 +41,7 @@ docker-compose.yml
 
 1. Optionally copy `.env.example` to `.env`; every variable has a working default.
 2. Run `docker compose up --build`. The API applies migrations on start.
-3. Check `http://localhost:8000/api/v1/health`.
+3. Open `http://localhost:8000/graphql` for GraphiQL; `GET /health` returns the liveness status.
 
 Host ports are overridable when 8000 or 5432 are taken:
 
@@ -60,16 +60,11 @@ docker compose run --rm -e POSTGRES_DB=nutrilens_test api sh -c "pip install -q 
 
 Prefix both commands with the port overrides above when using non-default ports. Stop everything with `docker compose down -v`.
 
-## Initial Backend Scope
+## Backend Today
 
-The backend scaffold already includes:
-
-- FastAPI application wiring
-- versioned API router
-- SQLAlchemy 2.x base models
-- Alembic configuration
-- JWT/password utility helpers
-- nutrition target calculation service
-- module layout for the MVP resources
+- FastAPI + Strawberry GraphQL at `/graphql` (GraphiQL enabled, query depth limited to 8)
+- Async SQLAlchemy 2.x, Alembic migrations applied on start
+- SQLAlchemy models and a nutrition target calculation service
+- Auth, profile, meals, and the rest follow the plan in `odd/tasks/nutrilens-mvp.md`
 
 Detailed planning notes live in `docs/roadmap.md`.
