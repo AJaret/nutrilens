@@ -10,13 +10,20 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
   api:
     build:
       context: ./backend
     container_name: nutrilens-api
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nutrilens}
       POSTGRES_USER: ${POSTGRES_USER:-nutrilens}

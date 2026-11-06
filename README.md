@@ -39,9 +39,26 @@ docker-compose.yml
 
 ## Quick Start
 
-1. Copy `.env.example` to `.env`.
-2. Start the infrastructure with `docker compose up --build`.
-3. Open `http://localhost:8000/docs` for the API docs.
+1. Optionally copy `.env.example` to `.env`; every variable has a working default.
+2. Run `docker compose up --build`. The API applies migrations on start.
+3. Check `http://localhost:8000/api/v1/health`.
+
+Host ports are overridable when 8000 or 5432 are taken:
+
+```bash
+POSTGRES_PORT=55432 API_PORT=18000 docker compose -p nutrilens-dev up --build
+```
+
+## Tests
+
+Tests run against a dedicated `nutrilens_test` database, which the test setup creates, migrates, and truncates between tests. The run aborts if `POSTGRES_DB` does not end with `_test`.
+
+```bash
+docker compose up -d db
+docker compose run --rm -e POSTGRES_DB=nutrilens_test api sh -c "pip install -q -r requirements-dev.txt && pytest -q"
+```
+
+Prefix both commands with the port overrides above when using non-default ports. Stop everything with `docker compose down -v`.
 
 ## Initial Backend Scope
 

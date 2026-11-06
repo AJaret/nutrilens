@@ -1,0 +1,65 @@
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+
+from app.core.config import settings
+
+# Safety: tables are truncated between tests, so refuse to run against anything
+# that is not a dedicated test database.
+if not settings.postgres_db.endswith("_test"):
+    pytest.exit(
+        f"Refusing to run: POSTGRES_DB={settings.postgres_db!r} does not end with '_test'.",
+        returncode=2,
+    )
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _alembic_config() -> Config:
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    return config
+
+
+@pytest.fixture(scope="session", autouse=True)
+def migrated_database():
+    url = make_url(settings.database_url)
+    admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        exists = conn.execute(
+            text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": url.database}
+        ).scalar()
+        if not exists:
+            conn.execute(text(f'CREATE DATABASE "{url.database}"'))
+    admin.dispose()
+    command.upgrade(_alembic_config(), "head")
+
+
+@pytest.fixture(scope="session")
+def alembic_config() -> Config:
+    return _alembic_config()
+
+
+@pytest.fixture(scope="session")
+def sync_engine():
+    engine = create_engine(settings.database_url)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def clean_tables(migrated_database, sync_engine):
+    yield
+    with sync_engine.begin() as conn:
+        tables = conn.execute(
+            text(
+                "SELECT quote_ident(tablename) FROM pg_tables "
+                "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+            )
+        ).scalars().all()
+        if tables:
+            conn.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))

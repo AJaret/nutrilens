@@ -19,7 +19,8 @@ branch_labels = None
 depends_on = None
 
 
-sex_enum = postgresql.ENUM("male", "female", name="sex_enum")
+# create_type=False: types are created explicitly in upgrade(); create_table must not recreate them.
+sex_enum = postgresql.ENUM("male", "female", name="sex_enum", create_type=False)
 activity_level_enum = postgresql.ENUM(
     "sedentary",
     "light",
@@ -27,10 +28,11 @@ activity_level_enum = postgresql.ENUM(
     "active",
     "very_active",
     name="activity_level_enum",
+    create_type=False,
 )
-goal_type_enum = postgresql.ENUM("lose_fat", "maintain", "gain_mass", name="goal_type_enum")
-deficit_level_enum = postgresql.ENUM("light", "medium", "aggressive", name="deficit_level_enum")
-meal_type_enum = postgresql.ENUM("breakfast", "lunch", "dinner", "snack", name="meal_type_enum")
+goal_type_enum = postgresql.ENUM("lose_fat", "maintain", "gain_mass", name="goal_type_enum", create_type=False)
+deficit_level_enum = postgresql.ENUM("light", "medium", "aggressive", name="deficit_level_enum", create_type=False)
+meal_type_enum = postgresql.ENUM("breakfast", "lunch", "dinner", "snack", name="meal_type_enum", create_type=False)
 
 
 def upgrade() -> None:

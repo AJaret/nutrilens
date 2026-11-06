@@ -121,15 +121,13 @@ Current endpoint behavior:
 
 ## Commands Useful For Continuing
 
-From repo root:
+From repo root (prefix with `POSTGRES_PORT=55432 API_PORT=18000` and `-p nutrilens-dev` when the default ports are busy):
 
-- `docker compose up --build`
-- `python -m compileall backend`
+- `docker compose up --build` (API migrates itself on start)
+- `docker compose up -d db`, then `docker compose run --rm -e POSTGRES_DB=nutrilens_test api sh -c "pip install -q -r requirements-dev.txt && pytest -q"`
+- `docker compose down -v` to leave no containers or volumes behind
 
-From `backend/`:
-
-- `alembic upgrade head`
-- `uvicorn app.main:app --reload`
+Tests abort unless `POSTGRES_DB` ends with `_test`.
 
 ## Known Gaps
 
@@ -137,7 +135,7 @@ From `backend/`:
 - No DB dependencies wired into endpoints yet
 - No repositories/services implemented beyond goal calculation rules
 - No food seed script yet
-- No tests yet
+- Test suite covers only migrations and enum persistence
 - No Flutter app scaffold yet
 - No Next.js app scaffold yet
 
