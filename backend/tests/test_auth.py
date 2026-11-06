@@ -221,3 +221,28 @@ async def test_failed_requests_never_log_passwords(client, caplog):
         assert code_of(await gql(client, inline_register)) == "BAD_USER_INPUT"
         assert "errors" in await gql(client, LOGIN, missing_field)
     assert secret not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "email",
+    ["ana@exａmple.com", "ana@例。com", "josé@example.com"],
+    ids=["fullwidth", "ideographic full stop", "NFD"],
+)
+async def test_login_matches_the_email_exactly_as_registered(client, email):
+    assert "errors" not in await register(client, email=email)
+    result = await gql(client, LOGIN, {"input": {"email": email, "password": VALID["password"]}})
+    assert "errors" not in result
+
+
+async def test_login_with_an_invalid_email_is_an_ordinary_failure(client, monkeypatch):
+    seen = []
+    real_verify = security.verify_password
+
+    async def spy(password, hashed):
+        seen.append(hashed)
+        return await real_verify(password, hashed)
+
+    monkeypatch.setattr("app.services.auth_service.verify_password", spy)
+    result = await gql(client, LOGIN, {"input": {"email": "not-an-email", "password": "whatever123"}})
+    assert code_of(result) == "INVALID_CREDENTIALS"
+    assert seen == [security.DUMMY_HASH]

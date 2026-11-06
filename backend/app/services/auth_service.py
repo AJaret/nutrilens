@@ -32,8 +32,9 @@ def _unauthenticated():
     return app_error("Authentication required", "UNAUTHENTICATED")
 
 
-def _normalize_email(email: str) -> str:
-    return email.strip().lower()
+def _canonical_email(email: str) -> str:
+    # One canonical form for both register and login; strip+lower alone misses NFC and IDNA mapping.
+    return validate_email(email.strip().lower(), check_deliverability=False).normalized
 
 
 def _validate_registration(name: str, email: str, password: str) -> tuple[str, str]:
@@ -41,7 +42,7 @@ def _validate_registration(name: str, email: str, password: str) -> tuple[str, s
     if not 1 <= len(name) <= NAME_MAX:
         raise _bad_input(f"Name must be 1 to {NAME_MAX} characters")
     try:
-        email = validate_email(_normalize_email(email), check_deliverability=False).normalized
+        email = _canonical_email(email)
     except EmailNotValidError:
         raise _bad_input("Email is not valid") from None
     if not PASSWORD_MIN <= len(password) <= PASSWORD_MAX:
@@ -71,10 +72,14 @@ async def login(session_factory: SessionFactory, email: str, password: str) -> U
     invalid = app_error("Invalid email or password", "INVALID_CREDENTIALS")
     if len(password) > PASSWORD_MAX:
         raise invalid
-    async with session_factory() as session:
-        user = (
-            await session.execute(select(User).where(User.email == _normalize_email(email)))
-        ).scalar_one_or_none()
+    try:
+        canonical = _canonical_email(email)
+    except EmailNotValidError:
+        canonical = None
+    user = None
+    if canonical is not None:
+        async with session_factory() as session:
+            user = (await session.execute(select(User).where(User.email == canonical))).scalar_one_or_none()
     password_ok = await verify_password(password, user.password_hash if user else DUMMY_HASH)
     if user is None or not password_ok:
         raise invalid
