@@ -1,0 +1,116 @@
+from decimal import Decimal
+from itertools import product
+
+import pytest
+
+from app.models.enums import ActivityLevel, DeficitLevel, GoalType, Sex
+from app.services.goal_service import calculate_targets
+
+D = Decimal
+
+
+def targets(**overrides):
+    params = dict(
+        sex=Sex.MALE,
+        age=30,
+        height_cm=D("180"),
+        weight_kg=D("80"),
+        activity_level=ActivityLevel.SEDENTARY,
+        goal_type=GoalType.MAINTAIN,
+        deficit_level=None,
+    )
+    params.update(overrides)
+    return calculate_targets(**params)
+
+
+def test_mifflin_st_jeor_male_known_value():
+    # BMR = 10*80 + 6.25*180 - 5*30 + 5 = 800 + 1125 - 150 + 5 = 1780; * 1.20 = 2136.00
+    assert targets()["maintenance_calories"] == D("2136.00")
+
+
+def test_mifflin_st_jeor_female_known_value():
+    # BMR = 10*60 + 6.25*165 - 5*25 - 161 = 600 + 1031.25 - 125 - 161 = 1345.25
+    # * 1.375 = 1849.71875 -> 1849.72
+    result = targets(
+        sex=Sex.FEMALE,
+        age=25,
+        height_cm=D("165"),
+        weight_kg=D("60"),
+        activity_level=ActivityLevel.LIGHT,
+    )
+    assert result["maintenance_calories"] == D("1849.72")
+
+
+def test_heavy_user_on_deficit_macros_fit_in_target():
+    # Maintenance = (1000 + 1031.25 - 225 - 161) * 1.2 = 1974.30; target = 1474.30.
+    # Uncapped protein (200 g) + fat (80 g) = 800 + 720 = 1520 kcal > 1474.30.
+    result = targets(
+        sex=Sex.FEMALE,
+        age=45,
+        height_cm=D("165"),
+        weight_kg=D("100"),
+        goal_type=GoalType.LOSE_FAT,
+        deficit_level=DeficitLevel.MEDIUM,
+    )
+    assert result["target_calories"] == D("1474.30")
+    assert result["target_protein"] <= D("0.35") * result["target_calories"] / 4
+    assert result["target_fat"] <= D("0.30") * result["target_calories"] / 9
+    kcal = result["target_protein"] * 4 + result["target_fat"] * 9 + result["target_carbs"] * 4
+    assert abs(kcal - result["target_calories"]) <= D("0.05")
+
+
+def bmi(height_cm, weight_kg):
+    return weight_kg / (height_cm / 100) ** 2
+
+
+def test_invariants_over_input_grid():
+    cases = product(
+        Sex,
+        (18, 30, 55, 80),
+        (D("150"), D("175"), D("200")),
+        (D("50"), D("80"), D("120"), D("180")),
+        ActivityLevel,
+        GoalType,
+        (None, *DeficitLevel),
+    )
+    checked = 0
+    for sex, age, height, weight, activity, goal, deficit in cases:
+        if goal == GoalType.LOSE_FAT and (deficit is None or bmi(height, weight) < D("18.5")):
+            continue
+        r = targets(sex=sex, age=age, height_cm=height, weight_kg=weight, activity_level=activity, goal_type=goal, deficit_level=deficit)
+        maintenance, target = r["maintenance_calories"], r["target_calories"]
+        if goal == GoalType.LOSE_FAT:
+            assert target <= maintenance
+            assert target >= D("1200") or target == maintenance
+            if maintenance < D("1200"):
+                assert target == maintenance
+        for key in ("target_protein", "target_carbs", "target_fat"):
+            assert r[key] >= 0
+        kcal = r["target_protein"] * 4 + r["target_fat"] * 9 + r["target_carbs"] * 4
+        assert abs(kcal - target) <= D("0.05"), (sex, age, height, weight, activity, goal, deficit)
+        checked += 1
+    assert checked > 500
+
+
+def test_age_17_rejected_and_18_accepted():
+    with pytest.raises(ValueError, match="18"):
+        targets(age=17)
+    assert targets(age=18)["target_calories"] > 0
+
+
+def test_lose_fat_rejected_below_bmi_18_5_but_maintain_accepted():
+    # 60 kg at 1.80 m is BMI 18.52; 59.7 kg is 18.43.
+    underweight = dict(height_cm=D("180"), weight_kg=D("59.7"))
+    with pytest.raises(ValueError, match="BMI"):
+        targets(goal_type=GoalType.LOSE_FAT, deficit_level=DeficitLevel.LIGHT, **underweight)
+    assert targets(goal_type=GoalType.MAINTAIN, **underweight)["target_calories"] > 0
+
+
+def test_lose_fat_requires_deficit_level():
+    with pytest.raises(ValueError, match="deficit"):
+        targets(goal_type=GoalType.LOSE_FAT, deficit_level=None)
+
+
+def test_deficit_level_ignored_for_maintain_and_gain_mass():
+    for goal in (GoalType.MAINTAIN, GoalType.GAIN_MASS):
+        assert targets(goal_type=goal, deficit_level=DeficitLevel.AGGRESSIVE) == targets(goal_type=goal, deficit_level=None)

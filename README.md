@@ -60,6 +60,10 @@ docker compose run --rm -e POSTGRES_DB=nutrilens_test api sh -c "pip install -q 
 
 Prefix both commands with the port overrides above when using non-default ports. Stop everything with `docker compose down -v`.
 
+## Not Medical Advice
+
+Calorie and macro targets are estimates from the Mifflin-St Jeor equation and fixed rules, not medical advice. Consult a professional before making major diet changes.
+
 ## Backend Today
 
 - FastAPI + Strawberry GraphQL at `/graphql` (GraphiQL enabled, query depth limited to 8, at most 10 aliases and 1500 tokens per document)
