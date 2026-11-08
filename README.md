@@ -43,7 +43,7 @@ docker-compose.yml
 2. Run `docker compose up --build`. The API applies migrations on start.
 3. Open `http://localhost:8000/graphql` for GraphiQL; `GET /health` returns the liveness status.
 
-Host ports are overridable when 8000 or 5432 are taken:
+Use the isolated form (`-p nutrilens-dev` plus port overrides) only when 8000 or 5432 are taken or other projects run on this machine; otherwise plain `docker compose` works. The Postgres port is published on 127.0.0.1 only, the API port on all interfaces.
 
 ```bash
 POSTGRES_PORT=55432 API_PORT=18000 docker compose -p nutrilens-dev up --build
@@ -54,11 +54,11 @@ POSTGRES_PORT=55432 API_PORT=18000 docker compose -p nutrilens-dev up --build
 Tests run against a dedicated `nutrilens_test` database, which the test setup creates, migrates, and truncates between tests. The run aborts if `POSTGRES_DB` does not end with `_test`.
 
 ```bash
-docker compose up -d db
-docker compose run --rm -e POSTGRES_DB=nutrilens_test api sh -c "pip install -q -r requirements-dev.txt && pytest -q"
+docker compose up -d db   # isolated: POSTGRES_PORT=55432 API_PORT=18000 docker compose -p nutrilens-dev up -d db
+docker compose run --rm -e POSTGRES_DB=nutrilens_test api sh -c "pip install -q -r requirements-dev.txt && python -m pytest -q"   # same prefix when isolated
 ```
 
-Prefix both commands with the port overrides above when using non-default ports. Stop everything with `docker compose down -v`.
+With the isolated form, put the same `POSTGRES_PORT=55432 API_PORT=18000` prefix and `-p nutrilens-dev` on both commands, and stop with `POSTGRES_PORT=55432 API_PORT=18000 docker compose -p nutrilens-dev down -v` (plain `docker compose down -v` otherwise). The container runs as a non-root user, so dev dependencies install into the user site, hence `python -m pytest`.
 
 ## Not Medical Advice
 

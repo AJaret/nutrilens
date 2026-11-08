@@ -115,10 +115,10 @@ Conventions:
 
 ## Commands Useful For Continuing
 
-From repo root (prefix with `POSTGRES_PORT=55432 API_PORT=18000` and `-p nutrilens-dev` when the default ports are busy):
+From repo root (prefix with `POSTGRES_PORT=55432 API_PORT=18000` and `-p nutrilens-dev` when the default ports are busy; the container runs as non-root, hence `python -m pytest`):
 
 - `docker compose up --build` (API migrates itself on start)
-- `docker compose up -d db`, then `docker compose run --rm -e POSTGRES_DB=nutrilens_test api sh -c "pip install -q -r requirements-dev.txt && pytest -q"`
+- `docker compose up -d db`, then `docker compose run --rm -e POSTGRES_DB=nutrilens_test api sh -c "pip install -q -r requirements-dev.txt && python -m pytest -q"`
 - `docker compose down -v` to leave no containers or volumes behind
 
 Tests abort unless `POSTGRES_DB` ends with `_test`.
