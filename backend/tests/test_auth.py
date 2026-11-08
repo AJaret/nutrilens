@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import time
 import uuid
@@ -257,3 +258,30 @@ async def test_login_with_an_invalid_email_is_an_ordinary_failure(client, monkey
     result = await gql(client, LOGIN, {"input": {"email": "not-an-email", "password": "whatever123"}})
     assert code_of(result) == "INVALID_CREDENTIALS"
     assert seen == [security.DUMMY_HASH]
+
+
+async def raw_gql(client, query, variables):
+    # ensure_ascii keeps a lone surrogate as the escaped form "\ud800"; httpx json= would fail to encode it.
+    body = json.dumps({"query": query, "variables": variables}, ensure_ascii=True)
+    response = await client.post("/graphql", content=body, headers={"content-type": "application/json"})
+    return response.json()
+
+
+UNSAFE_CHARS = ["\x00", "\ud800"]
+
+
+@pytest.mark.parametrize("bad", UNSAFE_CHARS)
+@pytest.mark.parametrize("field", ["name", "email", "password"])
+async def test_register_rejects_nul_and_lone_surrogate(client, field, bad):
+    values = {**VALID, field: VALID[field] + bad + "x" * 8}
+    result = await raw_gql(client, REGISTER, {"input": values})
+    assert code_of(result) == "BAD_USER_INPUT"
+
+
+@pytest.mark.parametrize("bad", UNSAFE_CHARS)
+@pytest.mark.parametrize("field", ["email", "password"])
+async def test_login_rejects_nul_and_lone_surrogate(client, field, bad):
+    values = {"email": VALID["email"], "password": VALID["password"]}
+    values[field] = values[field] + bad
+    result = await raw_gql(client, LOGIN, {"input": values})
+    assert code_of(result) == "BAD_USER_INPUT"

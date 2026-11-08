@@ -32,12 +32,24 @@ def _unauthenticated():
     return app_error("Authentication required", "UNAUTHENTICATED")
 
 
+def _reject_unsafe_text(*values: str) -> None:
+    # NUL breaks PostgreSQL text and a lone surrogate cannot be encoded as UTF-8; both would surface as 500s.
+    for value in values:
+        if "\x00" in value:
+            raise _bad_input("Text must not contain NUL characters")
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            raise _bad_input("Text must be valid Unicode") from None
+
+
 def _canonical_email(email: str) -> str:
     # One canonical form for both register and login; strip+lower alone misses NFC and IDNA mapping.
     return validate_email(email.strip().lower(), check_deliverability=False).normalized
 
 
 def _validate_registration(name: str, email: str, password: str) -> tuple[str, str]:
+    _reject_unsafe_text(name, email, password)
     name = name.strip()
     if not 1 <= len(name) <= NAME_MAX:
         raise _bad_input(f"Name must be 1 to {NAME_MAX} characters")
@@ -69,6 +81,7 @@ async def register(session_factory: SessionFactory, name: str, email: str, passw
 
 
 async def login(session_factory: SessionFactory, email: str, password: str) -> User:
+    _reject_unsafe_text(email, password)
     invalid = app_error("Invalid email or password", "INVALID_CREDENTIALS")
     if len(password) > PASSWORD_MAX:
         raise invalid
