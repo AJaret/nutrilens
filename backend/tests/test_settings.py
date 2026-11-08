@@ -4,6 +4,28 @@ from pydantic import ValidationError
 from app.core.config import DEFAULT_SECRET_KEY, Settings
 
 
+SETTING_ENV_VARS = [
+    "PROJECT_NAME",
+    "POSTGRES_DB",
+    "POSTGRES_USER",
+    "POSTGRES_PASSWORD",
+    "POSTGRES_HOST",
+    "POSTGRES_PORT",
+    "ENVIRONMENT",
+    "SECRET_KEY",
+    "ACCESS_TOKEN_EXPIRE_MINUTES",
+    "REFRESH_TOKEN_EXPIRE_DAYS",
+    "ALGORITHM",
+]
+
+
+@pytest.fixture(autouse=True)
+def isolated_env(monkeypatch):
+    # Ambient container or shell values must not decide what these tests assert.
+    for name in SETTING_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
 def build(**values) -> Settings:
     return Settings(_env_file=None, **values)
 
