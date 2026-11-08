@@ -25,7 +25,7 @@ class User(TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
 
-    profile: Mapped[UserProfile | None] = relationship(back_populates="user", uselist=False)
-    goals: Mapped[list[UserGoal]] = relationship(back_populates="user", cascade="all, delete-orphan")
-    meals: Mapped[list[Meal]] = relationship(back_populates="user", cascade="all, delete-orphan")
-    weight_logs: Mapped[list[WeightLog]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    profile: Mapped[UserProfile | None] = relationship(back_populates="user", uselist=False, lazy="raise")
+    goals: Mapped[list[UserGoal]] = relationship(back_populates="user", cascade="all, delete-orphan", lazy="raise")
+    meals: Mapped[list[Meal]] = relationship(back_populates="user", cascade="all, delete-orphan", lazy="raise")
+    weight_logs: Mapped[list[WeightLog]] = relationship(back_populates="user", cascade="all, delete-orphan", lazy="raise")

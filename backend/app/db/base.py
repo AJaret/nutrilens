@@ -12,3 +12,6 @@ naming_convention = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=naming_convention)
+    # Fetch server-generated values (created_at/updated_at) via RETURNING so async code
+    # never triggers a lazy refresh (MissingGreenlet) after insert/update.
+    __mapper_args__ = {"eager_defaults": True}

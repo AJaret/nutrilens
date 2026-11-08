@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import text
@@ -17,10 +17,9 @@ def test_enum_values_round_trip_through_orm(sync_engine):
             [
                 UserProfile(
                     user_id=user.id,
-                    age=30,
+                    birth_date=date(1995, 6, 1),
                     sex=Sex.FEMALE,
                     height_cm=Decimal("170"),
-                    weight_kg=Decimal("65"),
                     activity_level=ActivityLevel.VERY_ACTIVE,
                     goal_type=GoalType.LOSE_FAT,
                     deficit_level=DeficitLevel.AGGRESSIVE,
@@ -29,10 +28,6 @@ def test_enum_values_round_trip_through_orm(sync_engine):
                     user_id=user.id,
                     meal_type=MealType.BREAKFAST,
                     consumed_at=datetime.now(UTC),
-                    total_calories=Decimal("1"),
-                    total_protein=Decimal("1"),
-                    total_carbs=Decimal("1"),
-                    total_fat=Decimal("1"),
                 ),
             ]
         )
