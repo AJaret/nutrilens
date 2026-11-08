@@ -51,6 +51,8 @@ POSTGRES_PORT=55432 API_PORT=18000 docker compose -p nutrilens-dev up --build
 
 ## Tests
 
+CI: `.github/workflows/backend-ci.yml` runs the backend suite on every push and pull request (tests only, no deployment).
+
 Tests run against a dedicated `nutrilens_test` database, which the test setup creates, migrates, and truncates between tests. The run aborts if `POSTGRES_DB` does not end with `_test`.
 
 ```bash
