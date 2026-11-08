@@ -57,9 +57,7 @@ def sync_engine():
     engine.dispose()
 
 
-@pytest.fixture(autouse=True)
-def clean_tables(migrated_database, sync_engine):
-    yield
+def _truncate_all(sync_engine) -> None:
     with sync_engine.begin() as conn:
         tables = conn.execute(
             text(
@@ -69,6 +67,14 @@ def clean_tables(migrated_database, sync_engine):
         ).scalars().all()
         if tables:
             conn.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture(autouse=True)
+def clean_tables(migrated_database, sync_engine):
+    # Truncate on setup too: a crashed earlier run skips its teardown and would leak rows.
+    _truncate_all(sync_engine)
+    yield
+    _truncate_all(sync_engine)
 
 
 @pytest.fixture
