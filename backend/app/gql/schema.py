@@ -4,9 +4,9 @@ from strawberry.types import Info
 
 from app.gql.context import Context
 from app.gql.errors import log_unexpected_errors, mask_errors_extension
-from app.gql.types import AuthPayload, LoginInput, RegisterInput, TokenPair, User
+from app.gql.types import AuthPayload, LoginInput, Profile, RegisterInput, SaveProfileInput, TokenPair, User
 from app.models import User as UserModel
-from app.services import auth_service
+from app.services import auth_service, profile_service
 
 MAX_QUERY_DEPTH = 8
 # The depth limiter ignores introspection fields and never bounds width, so aliases
@@ -33,6 +33,14 @@ class Query:
         )
         return User.from_model(user)
 
+    @strawberry.field
+    async def profile(self, info: Info[Context, None]) -> Profile | None:
+        user = await auth_service.authenticate(
+            info.context.session_factory, info.context.request.headers.get("authorization")
+        )
+        view = await profile_service.get_profile(info.context.session_factory, user.id)
+        return None if view is None else Profile.from_view(view)
+
 
 @strawberry.type
 class Mutation:
@@ -45,6 +53,14 @@ class Mutation:
     async def login(self, info: Info[Context, None], input: LoginInput) -> AuthPayload:
         user = await auth_service.login(info.context.session_factory, input.email, input.password)
         return _payload(user)
+
+    @strawberry.mutation
+    async def save_profile(self, info: Info[Context, None], input: SaveProfileInput) -> Profile:
+        user = await auth_service.authenticate(
+            info.context.session_factory, info.context.request.headers.get("authorization")
+        )
+        view = await profile_service.save_profile(info.context.session_factory, user.id, **vars(input))
+        return Profile.from_view(view)
 
     @strawberry.mutation
     async def refresh_token(self, info: Info[Context, None], refresh_token: str) -> TokenPair:

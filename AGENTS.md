@@ -63,20 +63,21 @@ Recommended implementation order:
 
 ## Backend Status
 
-Auth is implemented over GraphQL. Profile, goals, foods, meals, dashboard, and weight flows are not.
+Auth, profile, and goals are implemented over GraphQL. Foods, meals, dashboard, and weight history flows are not.
 
 - FastAPI app in `backend/app/main.py` with Strawberry mounted at `/graphql` (GraphiQL on).
-- `backend/app/gql/`: context, error contract, GraphQL types, and schema (`register`, `login`, `refreshToken`, `me`).
+- `backend/app/gql/`: context, error contract, GraphQL types, and schema (`register`, `login`, `refreshToken`, `me`, `profile`, `saveProfile`).
 - `backend/app/services/auth_service.py` and `backend/app/core/security.py`: auth rules, Argon2 hashing (off the event loop), and JWT helpers.
 - `backend/app/db/session.py`: async SQLAlchemy engine and session factory.
 - SQLAlchemy models for all MVP resources, initial Alembic migration (applied on container start).
-- Goal calculation service in `backend/app/services/goal_service.py` (not wired to GraphQL yet).
+- Goal formulas in `backend/app/services/goal_service.py`; `profile_service.py` saves the profile, the weight log, and a new goal in one transaction.
 
 Current endpoint behavior:
 
 - `GET /` returns name, status, and `docs: "/graphql"`
 - `GET /health` returns `{"status": "ok"}`
-- `/graphql` exposes `register`, `login`, `refreshToken` mutations and the `me` query (Bearer access token)
+- `/graphql` exposes `register`, `login`, `refreshToken`, and `saveProfile` mutations and the `me` and `profile` queries (Bearer access token for `me`, `profile`, and `saveProfile`)
+- `profile` is null until the first `saveProfile`; enums use member names on the wire (`LOSE_FAT`)
 - FastAPI `/docs`, `/redoc`, `/openapi.json` are disabled
 
 Conventions:
@@ -127,13 +128,13 @@ Tests abort unless `POSTGRES_DB` ends with `_test`.
 
 - No refresh token revocation; no rate limiting on login
 - No food seed script yet
-- Test suite covers migrations, enum persistence, the GraphQL shell, auth, and settings
+- Test suite covers migrations, enum persistence, the GraphQL shell, auth, profile and goals, and settings
 - Flutter app covers auth only; not yet built or run on iOS
 - No Next.js app scaffold yet
 
 ## Next Recommended Work
 
-Follow `odd/tasks/nutrilens-mvp.md`. Next: profile and goals (slice 2).
+Follow `odd/tasks/nutrilens-mvp.md`. Next: app redesign (T2.2), then onboarding.
 
 ## Working Rules For Future Agents
 

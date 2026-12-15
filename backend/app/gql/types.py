@@ -1,8 +1,13 @@
-from datetime import datetime
+from datetime import date, datetime
 
 import strawberry
 
 from app.models import User as UserModel
+from app.models.enums import ActivityLevel, DeficitLevel, GoalType, Sex
+from app.services.profile_service import ProfileView
+
+for _enum in (Sex, ActivityLevel, GoalType, DeficitLevel):
+    strawberry.enum(_enum)
 
 
 @strawberry.type
@@ -48,3 +53,61 @@ class RegisterInput:
 class LoginInput:
     email: str
     password: str
+
+
+@strawberry.input
+class SaveProfileInput:
+    birth_date: date
+    sex: Sex
+    height_cm: float
+    activity_level: ActivityLevel
+    goal_type: GoalType
+    timezone: str
+    deficit_level: DeficitLevel | None = None
+    weight_kg: float | None = None
+
+
+@strawberry.type
+class Goal:
+    maintenance_calories: float
+    target_calories: float
+    target_protein: float
+    target_carbs: float
+    target_fat: float
+    calculated_at: datetime
+
+
+@strawberry.type
+class Profile:
+    birth_date: date
+    sex: Sex
+    height_cm: float
+    activity_level: ActivityLevel
+    goal_type: GoalType
+    deficit_level: DeficitLevel | None
+    timezone: str
+    weight_kg: float | None
+    goal: Goal
+
+    @classmethod
+    def from_view(cls, view: ProfileView) -> "Profile":
+        profile, goal = view.profile, view.goal
+        # Float on the wire is deliberate: Strawberry would send Decimal as a string.
+        return cls(
+            birth_date=profile.birth_date,
+            sex=profile.sex,
+            height_cm=float(profile.height_cm),
+            activity_level=profile.activity_level,
+            goal_type=profile.goal_type,
+            deficit_level=profile.deficit_level,
+            timezone=profile.timezone,
+            weight_kg=None if view.weight_kg is None else float(view.weight_kg),
+            goal=Goal(
+                maintenance_calories=float(goal.maintenance_calories),
+                target_calories=float(goal.target_calories),
+                target_protein=float(goal.target_protein),
+                target_carbs=float(goal.target_carbs),
+                target_fat=float(goal.target_fat),
+                calculated_at=goal.calculated_at,
+            ),
+        )
