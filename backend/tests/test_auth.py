@@ -276,6 +276,8 @@ async def test_register_rejects_nul_and_lone_surrogate(client, field, bad):
     values = {**VALID, field: VALID[field] + bad + "x" * 8}
     result = await raw_gql(client, REGISTER, {"input": values})
     assert code_of(result) == "BAD_USER_INPUT"
+    # The message proves the text guard fired, not email validation.
+    assert result["errors"][0]["message"].startswith("Text must")
 
 
 @pytest.mark.parametrize("bad", UNSAFE_CHARS)
@@ -285,3 +287,5 @@ async def test_login_rejects_nul_and_lone_surrogate(client, field, bad):
     values[field] = values[field] + bad
     result = await raw_gql(client, LOGIN, {"input": values})
     assert code_of(result) == "BAD_USER_INPUT"
+    # The message proves the text guard fired, not email validation.
+    assert result["errors"][0]["message"].startswith("Text must")
