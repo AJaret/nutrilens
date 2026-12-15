@@ -2,10 +2,13 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.db.base import Base
 from app.models import Food, Meal, MealItem, User, UserGoal, UserProfile, WeightLog
 from app.models.enums import ActivityLevel, DeficitLevel, GoalType, MealType, Sex
 
@@ -222,3 +225,28 @@ def test_composite_indexes_replace_single_column_ones(sync_engine):
         "ix_weight_logs_user_id",
         "ix_weight_logs_logged_at",
     }
+
+
+def test_models_match_migrated_schema(sync_engine):
+    # Covers tables, columns, and indexes; Alembic does not compare CHECK constraints.
+    with sync_engine.connect() as conn:
+        assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
+
+
+def test_deleting_a_user_through_the_orm_cascades(sync_engine, session, user, meal):
+    session.add_all([_profile(user), _goal(user), _weight(user), _item(meal)])
+    session.commit()
+    with Session(sync_engine) as fresh:
+        fresh.delete(fresh.get(User, user.id))
+        fresh.commit()
+        for model in (UserProfile, UserGoal, WeightLog, Meal, MealItem):
+            assert fresh.query(model).count() == 0
+
+
+def test_deleting_a_meal_through_the_orm_cascades(sync_engine, session, meal):
+    session.add(_item(meal))
+    session.commit()
+    with Session(sync_engine) as fresh:
+        fresh.delete(fresh.get(Meal, meal.id))
+        fresh.commit()
+        assert fresh.query(MealItem).count() == 0
