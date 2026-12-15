@@ -4,7 +4,7 @@ Engram mirror: topic `odd/nutrilens-mvp/tasks`, project `nutrilens`.
 
 ## Objective
 
-Ship a working calorie and nutrition tracker by 2026-12-20: GraphQL backend plus Flutter app, end to end, as the main portfolio project for a January 2027 job search.
+Ship a working calorie and nutrition tracker: GraphQL backend plus Flutter app, end to end, as the main portfolio project for a January 2027 job search.
 
 ## Problem and why
 
@@ -13,7 +13,7 @@ The repository holds an 843-line FastAPI scaffold that has never worked end to e
 ## Scope
 
 - In: JWT auth, profile, goal calculation, seeded food catalog, manual meals, daily dashboard, weight history; Flutter client for all of it.
-- Out of the Dec 20 cut: web client (and the CORS it needs) unless time remains; everything listed as out of scope in `docs/roadmap.md`.
+- Out: web client (and the CORS it needs); everything listed as out of scope in `docs/roadmap.md`.
 - End of MVP: English README with captures or GIF, architecture diagram, one-command run, technical decisions; deployed API; APK on GitHub Releases.
 
 ## Constraints and decisions
@@ -36,13 +36,13 @@ The repository holds an 843-line FastAPI scaffold that has never worked end to e
 
 ## Checklist
 
-### Slice 1: Foundation and auth (by Nov 15)
+### Slice 1: Foundation and auth
 
 - [x] T1.1 Repair the foundation: migration, enum values, startup migrations, DB healthcheck. Route: delegated (2+ non-trivial files).
 - [x] T1.2 Replace REST stubs with the GraphQL schema shell, keeping `/` and `/health`. Route: delegated.
 - [x] T1.3 Auth: `register`, `login`, `refreshToken`, `me`. Route: delegated.
-- [ ] T1.4 Install Flutter and Android tooling. Blocked on the owner's approval.
-- [ ] T1.5 Flutter scaffold with login, register, and persisted session. Blocked on T1.4.
+- [x] T1.4 Install Flutter and Android tooling.
+- [ ] T1.5 Flutter scaffold with login, register, and persisted session.
 - [ ] T1.6 CI and first deployment. CI comes from H5; deployment is blocked on the owner's Render and Neon accounts. Add a database connect timeout for Neon.
 
 ### Slice 1 hardening (approved 2026-11-08)
@@ -55,34 +55,32 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 - [x] H4 Ops and minor auth fixes: `.dockerignore`, non-root image, Postgres bound to 127.0.0.1, `pool_pre_ping`, `hide_parameters`, NUL and lone-surrogate input rejected as `BAD_USER_INPUT`, test isolation fixes, README commands with `-p`.
 - [x] H5 Backend CI on GitHub Actions (tests only, no deployment).
 
-### Slice 2: Profile and goals (by Nov 22)
+### Slice 2: Profile and goals
 
 - [ ] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas; reject future birth dates and unknown timezones as `BAD_USER_INPUT`.
 - [ ] T2.2 Flutter onboarding flow.
 
-### Slice 3: Foods and meals (by Nov 29)
+### Slice 3: Foods and meals
 
 - [ ] T3.1 Food catalog seed and search.
 - [ ] T3.2 Meal CRUD with server-computed nutrition and name snapshots; add the snapshot column.
 - [ ] T3.3 Flutter daily meal view and add-meal flow.
 
-### Slice 4: Dashboard (by Dec 6)
+### Slice 4: Dashboard
 
 - [ ] T4.1 Daily summary including `targetCalories`, using the profile timezone for "today".
 - [ ] T4.2 Flutter dashboard.
 
-### Slice 5: Weight progress (by Dec 13)
+### Slice 5: Weight progress
 
 - [ ] T5.1 Weight logs and history.
 - [ ] T5.2 Flutter history and trend chart.
 
-### Release (by Dec 20)
+### Release
 
 - [ ] T6.1 English README, GIF, architecture diagram, technical decisions.
 - [ ] T6.2 APK built by GitHub Actions and attached to a Release.
 - [ ] T6.3 Final deployment check.
-
-If behind schedule, cut meal editing first, then the weight chart.
 
 ## Progress and evidence
 
@@ -98,6 +96,9 @@ If behind schedule, cut meal editing first, then the weight chart.
 - 2026-12-15: Independent review of `499e606..1ee74b3` (risk, reliability, operations); no blockers. No separate refuter: the parent checked findings against code and by running tests. Fixed in `8493665`, `132755f`, `f3b6f67`, `cb84a15`, `6c137c1`. RED: 10 tests failed (zero or negative height and weight, non-positive maintenance, deleting a user with a profile). GREEN: 135 tests pass. Refuted by test: `lazy="raise"` does not break ORM cascades. Accepted as is: API port on all interfaces (phone testing), up to 0.005 g of rounding over the macro caps, duplicate push and pull_request CI runs. Fresh `up --build` before the fixes: migration, `/health`, register, login, and `me` worked on ports 55432 and 18000; `down -v` afterwards.
 - 2026-12-15: H5 done. Branch pushed; GitHub Actions run 49601569370 passed on `2bb4f00` with 135 tests.
 
+- 2026-12-15: The owner removed the deadline; scope is unchanged. Slice 1 PR opened: https://github.com/AJaret/nutrilens/pull/1
+- 2026-12-15: T1.4 done. Flutter 3.50.3 and Temurin JDK 17 in `~/development`, Android SDK in `~/Android/Sdk` (platform 36, build-tools 36.0.0, NDK 28.2.13676358), exported from `~/.bashrc`. A throwaway app passed analyze and its test and built a release APK (first build about 8 minutes).
+
 ## Next step
 
-Agree the remaining scope and date with the owner: the 2026-12-20 target is not realistic with slices 2 to 5 and the Flutter client pending. T1.4 still needs the owner's approval.
+T1.5: Flutter scaffold with login, register, and persisted session.
