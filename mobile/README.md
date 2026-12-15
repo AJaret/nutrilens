@@ -1,14 +1,22 @@
-# Mobile
+# NutriLens mobile
 
-Flutter app placeholder for the Phase 1 client.
+Flutter client. Today it has login, register, and a persisted session. Android is the platform verified so far; the code in `lib/` is cross-platform and the iOS runner is added separately.
 
-Planned initial screens:
+## Run
 
-- splash
-- login
-- register
-- onboarding
-- dashboard
-- add meal
-- weight history
-- profile
+Needs Flutter 3.50.3 (stable) and the API running (see the root README).
+
+```sh
+cd mobile
+flutter pub get
+flutter test
+flutter run --dart-define=API_URL=http://localhost:18000/graphql
+```
+
+`API_URL` defaults to `http://localhost:18000/graphql`. To let a phone or emulator reach the API on your machine, forward the port first:
+
+```sh
+adb reverse tcp:18000 tcp:18000
+```
+
+Tokens are kept in the platform secure storage. Use plain HTTP only for the local API; release builds must point `API_URL` at an HTTPS endpoint.
