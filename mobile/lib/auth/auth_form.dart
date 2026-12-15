@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/api/api_client.dart';
+import 'package:nutrilens/juice.dart';
+import 'package:nutrilens/theme.dart';
 
 const nameMax = 120;
 const passwordMin = 8;
@@ -45,35 +47,102 @@ String errorText(Object error) {
   };
 }
 
-/// Scrollable so the form stays reachable on small screens with the keyboard open.
+/// Coral header, mango form and lilac footer, scrolling as one page so the
+/// form stays reachable on small screens with the keyboard open.
 class AuthPage extends StatelessWidget {
-  const AuthPage({super.key, required this.title, required this.children});
+  const AuthPage({
+    super.key,
+    required this.title,
+    required this.children,
+    required this.footer,
+  });
 
   final String title;
   final List<Widget> children;
+  final Widget footer;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 24),
-                    ...children,
-                  ],
+    final width = MediaQuery.sizeOf(context).width;
+    final padding = MediaQuery.paddingOf(context);
+    // Sized to the screen, so the title can keep clear of the slice.
+    final k = (width * 0.19).clamp(48.0, 74.0) / 74;
+    final top = padding.top + 20;
+    return JuicePage(
+      background: coral,
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Stack(
+            children: [
+              Positioned(
+                top: top - 6 * k,
+                right: 68 * k - 74 * k,
+                child: CitrusSlice(radius: 74 * k),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  24 + padding.left,
+                  top,
+                  142 * k + 8,
+                  24,
+                ),
+                // The title is already display-sized, and a larger one would
+                // not fit beside the slice.
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'NutriLens',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: width < 360 ? 34 : 46,
+                          height: 1.02,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -2,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+            ],
+          ),
+          WaveEdge(
+            color: mango,
+            behind: coral,
+            child: Gutter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 24),
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      bottom: WaveEdge(
+        color: lilac,
+        behind: mango,
+        child: Gutter(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(top: 8, bottom: 16 + padding.bottom),
+              child: footer,
             ),
           ),
         ),
@@ -120,7 +189,6 @@ class _PasswordFieldState extends State<PasswordField> {
       onFieldSubmitted: (_) => widget.onSubmitted(),
       decoration: InputDecoration(
         labelText: 'Password',
-        border: const OutlineInputBorder(),
         suffixIcon: IconButton(
           tooltip: _hidden ? 'Show password' : 'Hide password',
           icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
@@ -150,7 +218,10 @@ class SubmitButton extends StatelessWidget {
       child: busy
           ? const SizedBox.square(
               dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
             )
           : Text(label),
     );
@@ -169,7 +240,10 @@ class ErrorBanner extends StatelessWidget {
       child: Text(
         message,
         textAlign: TextAlign.center,
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.error,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

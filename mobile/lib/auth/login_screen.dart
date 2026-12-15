@@ -56,6 +56,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return AuthPage(
       title: 'Welcome back',
+      footer: TextButton(
+        onPressed: _busy ? null : widget.onRegister,
+        child: const Text('Create an account'),
+      ),
       children: [
         Form(
           key: _form,
@@ -71,10 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 autofillHints: const [AutofillHints.username],
                 autocorrect: false,
                 validator: validateEmail,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Email'),
               ),
               const SizedBox(height: 16),
               PasswordField(
@@ -90,10 +91,6 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 24),
         if (_error != null) ErrorBanner(_error!),
         SubmitButton(label: 'Log in', busy: _busy, onPressed: _submit),
-        TextButton(
-          onPressed: _busy ? null : widget.onRegister,
-          child: const Text('Create an account'),
-        ),
       ],
     );
   }

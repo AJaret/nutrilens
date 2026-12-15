@@ -65,6 +65,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(FilledButton, 'Create account'), findsOneWidget);
 
+    await tester.ensureVisible(
+      find.text('I already have an account', skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('I already have an account'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(FilledButton, 'Log in'), findsOneWidget);

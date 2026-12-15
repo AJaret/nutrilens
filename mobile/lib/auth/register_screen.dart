@@ -62,6 +62,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return AuthPage(
       title: 'Create your account',
+      footer: TextButton(
+        onPressed: _busy ? null : widget.onLogin,
+        child: const Text('I already have an account'),
+      ),
       children: [
         Form(
           key: _form,
@@ -77,10 +81,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 textCapitalization: TextCapitalization.words,
                 autofillHints: const [AutofillHints.name],
                 validator: validateName,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Name'),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -91,10 +92,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 autofillHints: const [AutofillHints.email],
                 autocorrect: false,
                 validator: validateEmail,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Email'),
               ),
               const SizedBox(height: 16),
               PasswordField(
@@ -110,10 +108,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         const SizedBox(height: 24),
         if (_error != null) ErrorBanner(_error!),
         SubmitButton(label: 'Create account', busy: _busy, onPressed: _submit),
-        TextButton(
-          onPressed: _busy ? null : widget.onLogin,
-          child: const Text('I already have an account'),
-        ),
       ],
     );
   }

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/api/api_client.dart';
@@ -7,10 +8,14 @@ import 'package:nutrilens/auth/session.dart';
 import 'package:nutrilens/auth/token_store.dart';
 import 'package:nutrilens/config.dart';
 import 'package:nutrilens/home_screen.dart';
+import 'package:nutrilens/juice.dart';
+import 'package:nutrilens/theme.dart';
 
 void main() {
   // restore() reads secure storage, which needs the platform channels.
   WidgetsFlutterBinding.ensureInitialized();
+  // Lets the page colours reach under the system bars on Android.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final tokens = TokenStore();
   final session = Session(
     api: ApiClient(link: HttpLink(apiUrl), tokens: tokens),
@@ -24,24 +29,20 @@ class NutriLensApp extends StatelessWidget {
 
   final Session session;
 
-  ThemeData _theme(Brightness brightness) => ThemeData(
-    useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.green,
-      brightness: brightness,
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'NutriLens',
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
+      theme: buildTheme(),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: systemOverlay,
+        child: child!,
+      ),
       home: ListenableBuilder(
         listenable: session,
         builder: (context, _) => switch (session.status) {
           SessionStatus.loading => const Scaffold(
+            backgroundColor: coral,
             body: Center(child: CircularProgressIndicator()),
           ),
           SessionStatus.signedIn => HomeScreen(session: session),
@@ -82,24 +83,35 @@ class _OfflineScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
+    final padding = MediaQuery.paddingOf(context);
+    return JuicePage(
+      background: mango,
+      top: Padding(
+        padding: EdgeInsets.fromLTRB(
+          24 + padding.left,
+          padding.top + 140,
+          24 + padding.right,
+          24,
+        ),
+        child: const Text(
+          "Can't reach the server. Your session is saved.",
+          style: TextStyle(
+            fontSize: 28,
+            height: 1.15,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1,
+          ),
+        ),
+      ),
+      bottom: WaveEdge(
+        color: Colors.white,
+        behind: mango,
+        child: Gutter(
           child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  "Can't reach the server. Your session is saved.",
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: onRetry,
-                  child: const Text('Try again'),
-                ),
-              ],
+            padding: EdgeInsets.only(top: 16, bottom: 24 + padding.bottom),
+            child: FilledButton(
+              onPressed: onRetry,
+              child: const Text('Try again'),
             ),
           ),
         ),
