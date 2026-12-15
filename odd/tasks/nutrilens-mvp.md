@@ -58,7 +58,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 ### Slice 2: Profile and goals
 
 - [x] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas; reject future birth dates and unknown timezones as `BAD_USER_INPUT`.
-- [ ] T2.2 App redesign, requested by the owner on 2026-12-15 because the stock Material look is too plain: agree the visual direction first, then a shared theme and components, applied to login, register, and home. Must come before any new screen.
+- [x] T2.2 App redesign, requested by the owner on 2026-12-15 because the stock Material look is too plain: agree the visual direction first, then a shared theme and components, applied to login, register, and home. Must come before any new screen.
 - [ ] T2.3 Flutter onboarding flow, built on the new design.
 
 ### Slice 3: Foods and meals
@@ -80,6 +80,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 ### Release
 
 - [ ] T6.1 English README, GIF, architecture diagram, technical decisions.
+- [ ] T6.0 App icon and splash screen in the Jugo style (both are still the Flutter defaults).
 - [ ] T6.2 APK built by GitHub Actions and attached to a Release.
 - [ ] T6.3 Final deployment check.
 
@@ -106,6 +107,8 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 - 2026-12-15: T2.1 done in `170ce4c` on `feat/profile-goals`; route: one delegated writer, reviewed and rerun by the parent. `saveProfile` takes an optional `weightKg` (required the first time) and writes a weight log only when the weight changes; each save keeps goal history. RED: missing `profile_service` module. GREEN: 176 tests pass; removing the user-row lock makes the concurrent first-save test fail. Verified against the live API: null profile, save, read, update, rejections. Logging weight in T5.1 must also recalculate the goal. Slice 2 is split: the API is its own PR, the redesign and onboarding follow.
 
+- 2026-12-15: T2.2 done in `68e1a55` on `feat/app-redesign`; route: one delegated writer, reviewed by the parent. The owner chose "Jugo 1" from mock-ups (https://claude.ai/artifact/WZSfhfXsrGKea6M1gjepRT, private): one full colour per screen, waves, Sora font, light theme only. `mobile/lib/theme.dart` holds colours and component styles; `mobile/lib/juice.dart` holds the drawings. The glass is drawn empty: T4.2 fills it with calories, one layer per macro, with neutral colours for meals so they do not read as macros. RED: missing home copy, wrong font, 1304 px overflow with a long name. GREEN: 67 tests, including contrast, tap targets, small screen with double text size, and keyboard. On the Android 15 emulator: validation, register, and restart work; nothing secret in logcat.
+
 ## Next step
 
-T2.2: agree the visual direction with the owner, then redesign login, register, and home. Try the iOS build on the owner's Mac when convenient.
+T2.3: onboarding that saves the profile and shows the calculated goal, in the new style. Try the iOS build on the owner's Mac when convenient.

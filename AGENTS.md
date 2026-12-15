@@ -99,6 +99,10 @@ Conventions:
 - `meal_items`
 - `weight_logs`
 
+## Mobile Design
+
+New screens use `mobile/lib/theme.dart` (colours, component styles) and `mobile/lib/juice.dart` (waves, drawings). One full colour per screen, Sora font, light theme only, and no invented data. `mobile/test/design_test.dart` checks small screens, contrast, and tap targets: add each new screen to it.
+
 ## Key Files To Read First
 
 - `README.md`
@@ -134,7 +138,7 @@ Tests abort unless `POSTGRES_DB` ends with `_test`.
 
 ## Next Recommended Work
 
-Follow `odd/tasks/nutrilens-mvp.md`. Next: app redesign (T2.2), then onboarding.
+Follow `odd/tasks/nutrilens-mvp.md`. Next: onboarding (T2.3).
 
 ## Working Rules For Future Agents
 
