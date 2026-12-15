@@ -58,7 +58,8 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 ### Slice 2: Profile and goals
 
 - [ ] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas; reject future birth dates and unknown timezones as `BAD_USER_INPUT`.
-- [ ] T2.2 Flutter onboarding flow.
+- [ ] T2.2 App redesign, requested by the owner on 2026-12-15 because the stock Material look is too plain: agree the visual direction first, then a shared theme and components, applied to login, register, and home. Must come before any new screen.
+- [ ] T2.3 Flutter onboarding flow, built on the new design.
 
 ### Slice 3: Foods and meals
 
