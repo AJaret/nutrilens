@@ -57,7 +57,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 ### Slice 2: Profile and goals
 
-- [ ] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas; reject future birth dates and unknown timezones as `BAD_USER_INPUT`.
+- [x] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas; reject future birth dates and unknown timezones as `BAD_USER_INPUT`.
 - [ ] T2.2 App redesign, requested by the owner on 2026-12-15 because the stock Material look is too plain: agree the visual direction first, then a shared theme and components, applied to login, register, and home. Must come before any new screen.
 - [ ] T2.3 Flutter onboarding flow, built on the new design.
 
@@ -104,6 +104,8 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 - 2026-12-15: T1.5 done. Emulator walkthrough (Android 15, debug APK, local API) passed: validation, register, restart keeps the session, server unreachable, retry, log out, wrong password, log in, dark theme; no password or token in logcat. It found two defects the fakes hid, each fixed RED then GREEN: secure storage was read before the Flutter binding existed and the error was swallowed as signed out (`7118bd2`), and field errors stayed after correction (`9d09d7c`). 48 tests pass. The emulator froze with hardware graphics and works with software graphics. iOS is still not built.
 
+- 2026-12-15: T2.1 done in `170ce4c` on `feat/profile-goals`; route: one delegated writer, reviewed and rerun by the parent. `saveProfile` takes an optional `weightKg` (required the first time) and writes a weight log only when the weight changes; each save keeps goal history. RED: missing `profile_service` module. GREEN: 176 tests pass; removing the user-row lock makes the concurrent first-save test fail. Verified against the live API: null profile, save, read, update, rejections. Logging weight in T5.1 must also recalculate the goal. Slice 2 is split: the API is its own PR, the redesign and onboarding follow.
+
 ## Next step
 
-T2.1: profile mutation and query with goal recalculation. Try the iOS build on the owner's Mac when convenient.
+T2.2: agree the visual direction with the owner, then redesign login, register, and home. Try the iOS build on the owner's Mac when convenient.
