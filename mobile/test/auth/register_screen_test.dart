@@ -51,6 +51,20 @@ void main() {
     expect(link.requests, isEmpty);
   });
 
+  testWidgets('an error clears as soon as its field is corrected', (
+    tester,
+  ) async {
+    await pumpRegister(tester, FakeLink((_) => ok(registerOk)));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+
+    await tester.enterText(field('Name'), 'Grace');
+    await tester.pump();
+
+    expect(find.text('Enter your name.'), findsNothing);
+    expect(find.text('Enter your email.'), findsOneWidget);
+  });
+
   testWidgets('enforces the backend length limits', (tester) async {
     final link = FakeLink((_) => ok(registerOk));
     await pumpRegister(tester, link);

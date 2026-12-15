@@ -59,6 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         Form(
           key: _form,
+          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

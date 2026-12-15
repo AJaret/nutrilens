@@ -65,6 +65,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         Form(
           key: _form,
+          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
