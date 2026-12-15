@@ -42,7 +42,7 @@ The repository holds an 843-line FastAPI scaffold that has never worked end to e
 - [x] T1.2 Replace REST stubs with the GraphQL schema shell, keeping `/` and `/health`. Route: delegated.
 - [x] T1.3 Auth: `register`, `login`, `refreshToken`, `me`. Route: delegated.
 - [x] T1.4 Install Flutter and Android tooling.
-- [ ] T1.5 Flutter scaffold with login, register, and persisted session.
+- [x] T1.5 Flutter scaffold with login, register, and persisted session.
 - [ ] T1.6 CI and first deployment. CI comes from H5; deployment is blocked on the owner's Render and Neon accounts. Add a database connect timeout for Neon.
 
 ### Slice 1 hardening (approved 2026-11-08)
@@ -101,6 +101,8 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 - 2026-12-15: T1.5 implemented on `feat/mobile-auth` (`aa97cc8`, `e6341c6`, `067cc74`); route: one delegated writer, reviewed by the parent. The owner asked for Android first with code that also works on iOS, so the `ios/` folder is included; it has not been built (needs Xcode). 46 tests and analyze pass. Parent review fixed a refresh that could restore tokens after logout (RED, then GREEN). The real client passed register, login, error codes, token refresh, offline, and expired session against the live API from the server. On the owner's emulator (Android 15) the APK installed and the login screen rendered; the full walkthrough is pending because the emulator connection dropped.
 
+- 2026-12-15: T1.5 done. Emulator walkthrough (Android 15, debug APK, local API) passed: validation, register, restart keeps the session, server unreachable, retry, log out, wrong password, log in, dark theme; no password or token in logcat. It found two defects the fakes hid, each fixed RED then GREEN: secure storage was read before the Flutter binding existed and the error was swallowed as signed out (`7118bd2`), and field errors stayed after correction (`9d09d7c`). 48 tests pass. The emulator froze with hardware graphics and works with software graphics. iOS is still not built.
+
 ## Next step
 
-Finish the T1.5 walkthrough on the emulator (register, restart, offline, log out, log in), check it off, and open its PR stacked on slice 1. Then T2.1.
+T2.1: profile mutation and query with goal recalculation. Try the iOS build on the owner's Mac when convenient.

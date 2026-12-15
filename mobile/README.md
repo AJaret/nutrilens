@@ -20,3 +20,5 @@ adb reverse tcp:18000 tcp:18000
 ```
 
 Tokens are kept in the platform secure storage. Use plain HTTP only for the local API; release builds must point `API_URL` at an HTTPS endpoint.
+
+If the Android emulator freezes when a screen opens, start it with software graphics: `emulator -avd <name> -gpu swiftshader_indirect -no-snapshot-load`.

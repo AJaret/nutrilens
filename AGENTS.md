@@ -133,7 +133,7 @@ Tests abort unless `POSTGRES_DB` ends with `_test`.
 
 ## Next Recommended Work
 
-Follow `odd/tasks/nutrilens-mvp.md`. Next: finish the T1.5 device check, then profile and goals (slice 2).
+Follow `odd/tasks/nutrilens-mvp.md`. Next: profile and goals (slice 2).
 
 ## Working Rules For Future Agents
 
