@@ -9,6 +9,8 @@ import 'package:nutrilens/config.dart';
 import 'package:nutrilens/home_screen.dart';
 
 void main() {
+  // restore() reads secure storage, which needs the platform channels.
+  WidgetsFlutterBinding.ensureInitialized();
   final tokens = TokenStore();
   final session = Session(
     api: ApiClient(link: HttpLink(apiUrl), tokens: tokens),
