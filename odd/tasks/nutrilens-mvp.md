@@ -53,7 +53,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 - [x] H2 Schema in the initial migration: `birth_date` replaces `age`; drop `user_profiles.weight_kg` (latest weight log is current weight); `deficit_level` nullable and required only for `lose_fat`; drop `meals.total_*`; `meal_items.food_name` NOT NULL replaces `custom_food_name`; CHECK constraints; composite `(user_id, time)` indexes; `lazy="raise"` and `eager_defaults`.
 - [x] H3 Goal formulas: adults only (18+), reject `lose_fat` below BMI 18.5, target never above maintenance on a deficit, protein capped at 35% and fat at 30% of target calories, invariant tests.
 - [x] H4 Ops and minor auth fixes: `.dockerignore`, non-root image, Postgres bound to 127.0.0.1, `pool_pre_ping`, `hide_parameters`, NUL and lone-surrogate input rejected as `BAD_USER_INPUT`, test isolation fixes, README commands with `-p`.
-- [ ] H5 Backend CI on GitHub Actions (tests only, no deployment). Open until a run passes on GitHub.
+- [x] H5 Backend CI on GitHub Actions (tests only, no deployment).
 
 ### Slice 2: Profile and goals (by Nov 22)
 
@@ -96,7 +96,8 @@ If behind schedule, cut meal editing first, then the weight chart.
 - 2026-11-08: Hardening writers H1-H5 committed (not yet checked off, review pending): H1 `5827e18`, H2 `f838c9b`, H3 `751c0e3`, H4 `2725672` `6ecaf20` `ffceac1` `ba668bc` `20fcf6f`, H5 `1ee74b3`. Workflow paused by the owner (out of tokens) before the independent review; writer RED/GREEN evidence not yet checked by the parent. Isolated compose project removed with `down -v`.
 
 - 2026-12-15: Independent review of `499e606..1ee74b3` (risk, reliability, operations); no blockers. No separate refuter: the parent checked findings against code and by running tests. Fixed in `8493665`, `132755f`, `f3b6f67`, `cb84a15`, `6c137c1`. RED: 10 tests failed (zero or negative height and weight, non-positive maintenance, deleting a user with a profile). GREEN: 135 tests pass. Refuted by test: `lazy="raise"` does not break ORM cascades. Accepted as is: API port on all interfaces (phone testing), up to 0.005 g of rounding over the macro caps, duplicate push and pull_request CI runs. Fresh `up --build` before the fixes: migration, `/health`, register, login, and `me` worked on ports 55432 and 18000; `down -v` afterwards.
+- 2026-12-15: H5 done. Branch pushed; GitHub Actions run 49601569370 passed on `2bb4f00` with 135 tests.
 
 ## Next step
 
-Push the branch (needs the `workflow` scope on the owner's gh session), confirm CI passes, and check off H5. Then agree the remaining scope and date with the owner: the 2026-12-20 target is not realistic with slices 2 to 5 and the Flutter client pending. T1.4 still needs the owner's approval.
+Agree the remaining scope and date with the owner: the 2026-12-20 target is not realistic with slices 2 to 5 and the Flutter client pending. T1.4 still needs the owner's approval.
