@@ -43,7 +43,17 @@ The repository holds an 843-line FastAPI scaffold that has never worked end to e
 - [x] T1.3 Auth: `register`, `login`, `refreshToken`, `me`. Route: delegated.
 - [ ] T1.4 Install Flutter and Android tooling. Blocked on the owner's approval.
 - [ ] T1.5 Flutter scaffold with login, register, and persisted session. Blocked on T1.4.
-- [ ] T1.6 CI and first deployment. Blocked on the owner's Render and Neon accounts.
+- [ ] T1.6 CI and first deployment. CI comes from H5; deployment is blocked on the owner's Render and Neon accounts.
+
+### Slice 1 hardening (approved 2026-11-08)
+
+Route: delegated, one sequential writer per task (2+ non-trivial files each), then an independent review.
+
+- [ ] H1 `.gitignore`: anchor `/lib/` so `mobile/lib/` is tracked; ignore `.env.*` except `.env.example`, `key.properties`, `*.jks`, `*.keystore`.
+- [ ] H2 Schema in the initial migration: `birth_date` replaces `age`; drop `user_profiles.weight_kg` (latest weight log is current weight); `deficit_level` nullable and required only for `lose_fat`; drop `meals.total_*`; `meal_items.food_name` NOT NULL replaces `custom_food_name`; CHECK constraints; composite `(user_id, time)` indexes; `lazy="raise"` and `eager_defaults`.
+- [ ] H3 Goal formulas: adults only (18+), reject `lose_fat` below BMI 18.5, target never above maintenance on a deficit, protein capped at 35% and fat at 30% of target calories, invariant tests.
+- [ ] H4 Ops and minor auth fixes: `.dockerignore`, non-root image, Postgres bound to 127.0.0.1, `pool_pre_ping`, `hide_parameters`, NUL and lone-surrogate input rejected as `BAD_USER_INPUT`, test isolation fixes, README commands with `-p`.
+- [ ] H5 Backend CI on GitHub Actions (tests only, no deployment).
 
 ### Slice 2: Profile and goals (by Nov 22)
 
@@ -83,6 +93,8 @@ If behind schedule, cut meal editing first, then the weight chart.
 - 2026-11-06: Slice 1 review fixes (one pass, six confirmed findings), one commit each. Settings guard (`c26bd89`): 13 of 20 settings tests failed RED, then inverted to fail closed (unset or any non-development/test value needs a strong secret; default environment is now production, compose sets development). Error logging (`75aa31c`): RED showed the plaintext password in caplog; custom `process_errors` logs only unexpected errors with a fixed message. Also `alembic/env.py` now passes `disable_existing_loggers=False`, because the in-process upgrade in conftest had silenced all app loggers and made log tests vacuous. Alias and token limits (`89a46ac`): RED, the fragment-multiplied introspection document (n=16) executed instead of being rejected; now MaxAliasesLimiter(10) and MaxTokensLimiter(1500), standard introspection still passes. Login email (`39b8e4c`): RED, fullwidth, ideographic-stop and NFD emails registered but failed login; both paths share one canonical function. Bad-token tests (`bc07d05`): now use a real user's sub plus positive controls; mutants with signature or exp verification off fail 6 cases (before, all passed). Healthcheck (`1be97ad`): `pg_isready -h localhost`; not unit-testable, not reproduced, verified only by a fresh `up --build` reaching healthy.
 - 2026-11-06: After the fixes: `down -v`, `up --build -d`, `/health`, register, login, and `me` through `/graphql` worked on ports 55432 and 18000; 72 tests pass; final `down -v` left no containers or volumes.
 
+- 2026-11-08: Hardening writers H1-H5 committed (not yet checked off, review pending): H1 `5827e18`, H2 `f838c9b`, H3 `751c0e3`, H4 `2725672` `6ecaf20` `ffceac1` `ba668bc` `20fcf6f`, H5 `1ee74b3`. Workflow paused by the owner (out of tokens) before the independent review; writer RED/GREEN evidence not yet checked by the parent. Isolated compose project removed with `down -v`.
+
 ## Next step
 
-T1.4 (blocked on the owner's approval), after the owner reviews slice 1.
+Resume hardening: run the independent review over `git diff 499e606..HEAD` (three lenses, refuter, fix confirmed only), then verify a fresh boot and the full suite, then check off H1-H5. After that, T1.4 (blocked on the owner's approval).
