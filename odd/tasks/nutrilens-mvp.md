@@ -43,21 +43,21 @@ The repository holds an 843-line FastAPI scaffold that has never worked end to e
 - [x] T1.3 Auth: `register`, `login`, `refreshToken`, `me`. Route: delegated.
 - [ ] T1.4 Install Flutter and Android tooling. Blocked on the owner's approval.
 - [ ] T1.5 Flutter scaffold with login, register, and persisted session. Blocked on T1.4.
-- [ ] T1.6 CI and first deployment. CI comes from H5; deployment is blocked on the owner's Render and Neon accounts.
+- [ ] T1.6 CI and first deployment. CI comes from H5; deployment is blocked on the owner's Render and Neon accounts. Add a database connect timeout for Neon.
 
 ### Slice 1 hardening (approved 2026-11-08)
 
 Route: delegated, one sequential writer per task (2+ non-trivial files each), then an independent review.
 
-- [ ] H1 `.gitignore`: anchor `/lib/` so `mobile/lib/` is tracked; ignore `.env.*` except `.env.example`, `key.properties`, `*.jks`, `*.keystore`.
-- [ ] H2 Schema in the initial migration: `birth_date` replaces `age`; drop `user_profiles.weight_kg` (latest weight log is current weight); `deficit_level` nullable and required only for `lose_fat`; drop `meals.total_*`; `meal_items.food_name` NOT NULL replaces `custom_food_name`; CHECK constraints; composite `(user_id, time)` indexes; `lazy="raise"` and `eager_defaults`.
-- [ ] H3 Goal formulas: adults only (18+), reject `lose_fat` below BMI 18.5, target never above maintenance on a deficit, protein capped at 35% and fat at 30% of target calories, invariant tests.
-- [ ] H4 Ops and minor auth fixes: `.dockerignore`, non-root image, Postgres bound to 127.0.0.1, `pool_pre_ping`, `hide_parameters`, NUL and lone-surrogate input rejected as `BAD_USER_INPUT`, test isolation fixes, README commands with `-p`.
-- [ ] H5 Backend CI on GitHub Actions (tests only, no deployment).
+- [x] H1 `.gitignore`: anchor `/lib/` so `mobile/lib/` is tracked; ignore `.env.*` except `.env.example`, `key.properties`, `*.jks`, `*.keystore`.
+- [x] H2 Schema in the initial migration: `birth_date` replaces `age`; drop `user_profiles.weight_kg` (latest weight log is current weight); `deficit_level` nullable and required only for `lose_fat`; drop `meals.total_*`; `meal_items.food_name` NOT NULL replaces `custom_food_name`; CHECK constraints; composite `(user_id, time)` indexes; `lazy="raise"` and `eager_defaults`.
+- [x] H3 Goal formulas: adults only (18+), reject `lose_fat` below BMI 18.5, target never above maintenance on a deficit, protein capped at 35% and fat at 30% of target calories, invariant tests.
+- [x] H4 Ops and minor auth fixes: `.dockerignore`, non-root image, Postgres bound to 127.0.0.1, `pool_pre_ping`, `hide_parameters`, NUL and lone-surrogate input rejected as `BAD_USER_INPUT`, test isolation fixes, README commands with `-p`.
+- [ ] H5 Backend CI on GitHub Actions (tests only, no deployment). Open until a run passes on GitHub.
 
 ### Slice 2: Profile and goals (by Nov 22)
 
-- [ ] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas.
+- [ ] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas; reject future birth dates and unknown timezones as `BAD_USER_INPUT`.
 - [ ] T2.2 Flutter onboarding flow.
 
 ### Slice 3: Foods and meals (by Nov 29)
@@ -95,6 +95,8 @@ If behind schedule, cut meal editing first, then the weight chart.
 
 - 2026-11-08: Hardening writers H1-H5 committed (not yet checked off, review pending): H1 `5827e18`, H2 `f838c9b`, H3 `751c0e3`, H4 `2725672` `6ecaf20` `ffceac1` `ba668bc` `20fcf6f`, H5 `1ee74b3`. Workflow paused by the owner (out of tokens) before the independent review; writer RED/GREEN evidence not yet checked by the parent. Isolated compose project removed with `down -v`.
 
+- 2026-12-15: Independent review of `499e606..1ee74b3` (risk, reliability, operations); no blockers. No separate refuter: the parent checked findings against code and by running tests. Fixed in `8493665`, `132755f`, `f3b6f67`, `cb84a15`, `6c137c1`. RED: 10 tests failed (zero or negative height and weight, non-positive maintenance, deleting a user with a profile). GREEN: 135 tests pass. Refuted by test: `lazy="raise"` does not break ORM cascades. Accepted as is: API port on all interfaces (phone testing), up to 0.005 g of rounding over the macro caps, duplicate push and pull_request CI runs. Fresh `up --build` before the fixes: migration, `/health`, register, login, and `me` worked on ports 55432 and 18000; `down -v` afterwards.
+
 ## Next step
 
-Resume hardening: run the independent review over `git diff 499e606..HEAD` (three lenses, refuter, fix confirmed only), then verify a fresh boot and the full suite, then check off H1-H5. After that, T1.4 (blocked on the owner's approval).
+Push the branch (needs the `workflow` scope on the owner's gh session), confirm CI passes, and check off H5. Then agree the remaining scope and date with the owner: the 2026-12-20 target is not realistic with slices 2 to 5 and the Flutter client pending. T1.4 still needs the owner's approval.
