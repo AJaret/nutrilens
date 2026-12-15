@@ -1,7 +1,6 @@
 services:
   db:
     image: postgres:16
-    container_name: nutrilens-db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nutrilens}
       POSTGRES_USER: ${POSTGRES_USER:-nutrilens}
@@ -20,7 +19,6 @@ services:
   api:
     build:
       context: ./backend
-    container_name: nutrilens-api
     depends_on:
       db:
         condition: service_healthy

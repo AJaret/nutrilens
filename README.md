@@ -49,6 +49,8 @@ Use the isolated form (`-p nutrilens-dev` plus port overrides) only when 8000 or
 POSTGRES_PORT=55432 API_PORT=18000 docker compose -p nutrilens-dev up --build
 ```
 
+The initial migration was rewritten in November 2026. A local database created before that keeps the old schema: run `docker compose down -v` once to recreate it (this deletes its data).
+
 ## Tests
 
 CI: `.github/workflows/backend-ci.yml` runs the backend suite on every push and pull request (tests only, no deployment).
