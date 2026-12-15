@@ -40,6 +40,8 @@ SURPLUS_BY_GOAL = {
 def calculate_targets(*, sex: Sex, age: int, height_cm: Decimal, weight_kg: Decimal, activity_level: ActivityLevel, goal_type: GoalType, deficit_level: Optional[DeficitLevel] = None) -> dict[str, Decimal]:
     if age < MIN_AGE:
         raise ValueError(f"Targets are only calculated for adults (minimum age {MIN_AGE}).")
+    if height_cm <= 0 or weight_kg <= 0:
+        raise ValueError("Height and weight must be positive.")
     if goal_type == GoalType.LOSE_FAT:
         bmi = weight_kg / (height_cm / Decimal("100")) ** 2
         if bmi < MIN_BMI_FOR_FAT_LOSS:
@@ -51,6 +53,8 @@ def calculate_targets(*, sex: Sex, age: int, height_cm: Decimal, weight_kg: Deci
         weight_kg=weight_kg,
         activity_level=activity_level,
     )
+    if maintenance_calories <= 0:
+        raise ValueError("These measurements do not produce a positive maintenance value.")
     target_calories = adjust_calories(
         maintenance_calories=maintenance_calories,
         goal_type=goal_type,
