@@ -128,12 +128,12 @@ Tests abort unless `POSTGRES_DB` ends with `_test`.
 - No refresh token revocation; no rate limiting on login
 - No food seed script yet
 - Test suite covers migrations, enum persistence, the GraphQL shell, auth, and settings
-- No Flutter app scaffold yet
+- Flutter app covers auth only; not yet built or run on iOS
 - No Next.js app scaffold yet
 
 ## Next Recommended Work
 
-Follow `odd/tasks/nutrilens-mvp.md`. Next: Flutter tooling (T1.4) and scaffold (T1.5), then profile and goals (slice 2).
+Follow `odd/tasks/nutrilens-mvp.md`. Next: finish the T1.5 device check, then profile and goals (slice 2).
 
 ## Working Rules For Future Agents
 

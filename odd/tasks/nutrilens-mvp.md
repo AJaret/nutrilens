@@ -99,6 +99,8 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 - 2026-12-15: The owner removed the deadline; scope is unchanged. Slice 1 PR opened: https://github.com/AJaret/nutrilens/pull/1
 - 2026-12-15: T1.4 done. Flutter 3.50.3 and Temurin JDK 17 in `~/development`, Android SDK in `~/Android/Sdk` (platform 36, build-tools 36.0.0, NDK 28.2.13676358), exported from `~/.bashrc`. A throwaway app passed analyze and its test and built a release APK (first build about 8 minutes).
 
+- 2026-12-15: T1.5 implemented on `feat/mobile-auth` (`aa97cc8`, `e6341c6`, `067cc74`); route: one delegated writer, reviewed by the parent. The owner asked for Android first with code that also works on iOS, so the `ios/` folder is included; it has not been built (needs Xcode). 46 tests and analyze pass. Parent review fixed a refresh that could restore tokens after logout (RED, then GREEN). The real client passed register, login, error codes, token refresh, offline, and expired session against the live API from the server. On the owner's emulator (Android 15) the APK installed and the login screen rendered; the full walkthrough is pending because the emulator connection dropped.
+
 ## Next step
 
-T1.5: Flutter scaffold with login, register, and persisted session.
+Finish the T1.5 walkthrough on the emulator (register, restart, offline, log out, log in), check it off, and open its PR stacked on slice 1. Then T2.1.
