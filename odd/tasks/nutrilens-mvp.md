@@ -60,7 +60,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 - [x] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas; reject future birth dates and unknown timezones as `BAD_USER_INPUT`.
 - [x] T2.2 App redesign, requested by the owner on 2026-12-15 because the stock Material look is too plain: agree the visual direction first, then a shared theme and components, applied to login, register, and home. Must come before any new screen.
 - [x] T2.2b App architecture, requested by the owner on 2026-12-16: Cubit (`flutter_bloc`) for state, code grouped by feature with domain, data, and presentation layers. No visible change. Must come before onboarding. Route: file moves inline, then one delegated writer (2+ non-trivial files).
-- [ ] T2.3 Flutter onboarding flow, built on the new design. One question per screen: goal, pace (fat loss only), sex and birth date, height and weight, activity; then the calculated goal. Signed-in users without a profile cannot reach home until it is saved. Going back keeps the answers. The device supplies the timezone. The app never recalculates or repeats the backend formulas. Home shows the daily calorie goal. Route: one delegated writer (2+ non-trivial files).
+- [x] T2.3 Flutter onboarding flow, built on the new design. One question per screen: goal, pace (fat loss only), sex and birth date, height and weight, activity; then the calculated goal. Signed-in users without a profile cannot reach home until it is saved. Going back keeps the answers. The device supplies the timezone. The app never recalculates or repeats the backend formulas. Home shows the daily calorie goal. Route: one delegated writer (2+ non-trivial files).
 
 ### Slice 3: Foods and meals
 
@@ -112,6 +112,8 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 - 2026-12-16: T2.2b done on `refactor/mobile-architecture`: file moves in `86d7f64`, cubits and repository in `d2a118f`. Route: moves inline, then one delegated writer, reviewed and rerun by the parent. RED: six test files failed to compile without `SessionCubit` and `AuthRepository`. GREEN: analyze clean, 72 tests pass (67 before, no expectation weakened), debug APK builds. New tests: a failed login keeps the typed email, one request per double submit, closing a form cubit mid-request. Pending: walkthrough on the emulator, which was not connected.
 
+- 2026-12-16: T2.3 done in `12ae511` on `feat/onboarding`; route: one delegated writer, reviewed by the parent. RED: 11 test files failed to load without the profile feature. Parent review found two more defects, each fixed RED then GREEN: changing an answer while saving cleared the busy state and allowed a second save, and steps shared one scroll position. GREEN: 155 tests. On the Android 15 emulator against the local API: register, every step, system back, empty fields, server rejection below BMI 18.5, save while offline then retry, result (1742 kcal, checked by hand against the formula), restart, log out, wrong password, log in, offline and retry; no password or token in logcat. This walkthrough also covers the cubit change of T2.2b. An earlier T2.2b walkthrough that day was void: the APK install had failed for lack of emulator storage and the old build was tested. Check `lastUpdateTime` after each install; a full emulator needs the app uninstalled first.
+
 ## Next step
 
-T2.3: onboarding that saves the profile and shows the calculated goal, in the new style. Try the iOS build on the owner's Mac when convenient.
+T3.1: food catalog seed and search. Try the iOS build on the owner's Mac when convenient.
