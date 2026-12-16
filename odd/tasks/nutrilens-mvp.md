@@ -71,7 +71,12 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
   - A day runs between local midnights in the profile timezone. Reading meals without a profile is `BAD_USER_INPUT`.
   - A missing, malformed, or foreign meal id gives the same `NOT_FOUND`. An unknown or malformed food id is `BAD_USER_INPUT`.
   - Limits: 1 to 30 items, quantity 0.1 to 5000, notes up to 500 characters, `consumedAt` with an offset, from 2000-01-01 to 24 hours ahead.
-- [ ] T3.3 Flutter daily meal view and add-meal flow.
+- [ ] T3.3 Flutter daily meal view and add-meal flow. Route: API change inline, then one delegated mobile writer (2+ non-trivial files). Rules:
+  - API: `createMeal(input, id)` takes an optional UUID from the client. Repeating an id the user already has updates that meal instead of adding another, so a retry after a lost response cannot duplicate it and keeps any change made before the retry. Another user's id is `NOT_FOUND`. `meals` without a date means today in the profile timezone, so the app never works out the day.
+  - Home lists today's meals with their totals, adds a meal, and deletes one after a confirmation. The glass stays empty until T4.2.
+  - Add meal: type, foods with grams, save. A failed save keeps the draft and its id.
+  - Food search is the first event-based Bloc: it waits for a pause in typing and ignores late answers.
+  - Not included: editing a meal, choosing another time or day.
 
 ### Slice 4: Dashboard
 
