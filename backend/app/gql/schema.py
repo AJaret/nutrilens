@@ -1,12 +1,14 @@
+from datetime import date
+
 import strawberry
 from strawberry.extensions import MaxAliasesLimiter, MaxTokensLimiter, QueryDepthLimiter
 from strawberry.types import Info
 
 from app.gql.context import Context
 from app.gql.errors import log_unexpected_errors, mask_errors_extension
-from app.gql.types import AuthPayload, Food, LoginInput, Profile, RegisterInput, SaveProfileInput, TokenPair, User
+from app.gql.types import AuthPayload, Food, LoginInput, Meal, MealInput, Profile, RegisterInput, SaveProfileInput, TokenPair, User
 from app.models import User as UserModel
-from app.services import auth_service, food_service, profile_service
+from app.services import auth_service, food_service, meal_service, profile_service
 
 MAX_QUERY_DEPTH = 8
 # The depth limiter ignores introspection fields and never bounds width, so aliases
@@ -46,6 +48,22 @@ class Query:
         await auth_service.authenticate(info.context.session_factory, info.context.request.headers.get("authorization"))
         return [Food.from_model(food) for food in await food_service.search_foods(info.context.session_factory, search, limit)]
 
+    @strawberry.field
+    async def meals(self, info: Info[Context, None], date: date) -> list[Meal]:
+        user = await auth_service.authenticate(
+            info.context.session_factory, info.context.request.headers.get("authorization")
+        )
+        return [Meal.from_model(m) for m in await meal_service.meals_on(info.context.session_factory, user.id, date)]
+
+
+def _meal_args(input: MealInput) -> dict:
+    return {
+        "meal_type": input.meal_type,
+        "consumed_at": input.consumed_at,
+        "items": [(item.food_id, item.quantity) for item in input.items],
+        "notes": input.notes,
+    }
+
 
 @strawberry.type
 class Mutation:
@@ -66,6 +84,28 @@ class Mutation:
         )
         view = await profile_service.save_profile(info.context.session_factory, user.id, **vars(input))
         return Profile.from_view(view)
+
+    @strawberry.mutation
+    async def create_meal(self, info: Info[Context, None], input: MealInput) -> Meal:
+        user = await auth_service.authenticate(
+            info.context.session_factory, info.context.request.headers.get("authorization")
+        )
+        return Meal.from_model(await meal_service.create_meal(info.context.session_factory, user.id, **_meal_args(input)))
+
+    @strawberry.mutation
+    async def update_meal(self, info: Info[Context, None], id: strawberry.ID, input: MealInput) -> Meal:
+        user = await auth_service.authenticate(
+            info.context.session_factory, info.context.request.headers.get("authorization")
+        )
+        return Meal.from_model(await meal_service.update_meal(info.context.session_factory, user.id, id, **_meal_args(input)))
+
+    @strawberry.mutation
+    async def delete_meal(self, info: Info[Context, None], id: strawberry.ID) -> bool:
+        user = await auth_service.authenticate(
+            info.context.session_factory, info.context.request.headers.get("authorization")
+        )
+        await meal_service.delete_meal(info.context.session_factory, user.id, id)
+        return True
 
     @strawberry.mutation
     async def refresh_token(self, info: Info[Context, None], refresh_token: str) -> TokenPair:

@@ -63,14 +63,15 @@ Recommended implementation order:
 
 ## Backend Status
 
-Auth, profile, goals, and the food catalog are implemented over GraphQL. Meals, dashboard, and weight history flows are not.
+Auth, profile, goals, the food catalog, and meals are implemented over GraphQL. Dashboard and weight history flows are not.
 
 - FastAPI app in `backend/app/main.py` with Strawberry mounted at `/graphql` (GraphiQL on).
-- `backend/app/gql/`: context, error contract, GraphQL types, and schema (`register`, `login`, `refreshToken`, `me`, `profile`, `saveProfile`, `foods`).
+- `backend/app/gql/`: context, error contract, GraphQL types, and schema (`register`, `login`, `refreshToken`, `me`, `profile`, `saveProfile`, `foods`, `meals`, `createMeal`, `updateMeal`, `deleteMeal`).
 - `backend/app/services/auth_service.py` and `backend/app/core/security.py`: auth rules, Argon2 hashing (off the event loop), and JWT helpers.
 - `backend/app/db/session.py`: async SQLAlchemy engine and session factory.
 - SQLAlchemy models for all MVP resources, initial Alembic migration (applied on container start).
 - Food catalog: `backend/app/data/foods.csv` (158 foods per 100 g from USDA FoodData Central, SR Legacy, public domain CC0). `python -m app.seed` upserts it by stable `uuid5(fdc_id)` ids; it runs after the migration on every start, never deletes rows, and only touches `updated_at` when a value changed. Search is in `services/food_service.py`.
+- Meals: `services/meal_service.py` (create, update, delete, and the day listing); `MealType` is a GraphQL enum.
 - Goal formulas in `backend/app/services/goal_service.py`; `profile_service.py` saves the profile, the weight log, and a new goal in one transaction.
 
 Current endpoint behavior:
@@ -79,6 +80,9 @@ Current endpoint behavior:
 - `GET /health` returns `{"status": "ok"}`
 - `/graphql` exposes `register`, `login`, `refreshToken`, and `saveProfile` mutations and the `me`, `profile`, and `foods(search: "", limit: 20)` queries (Bearer access token for `me`, `profile`, `foods`, and `saveProfile`)
 - `foods` returns up to `limit` (1 to 50) catalog foods per 100 g: every search word must appear in the name, in any order, case and accents ignored, simple English plurals match the singular; names starting with the text come first
+- `meals(date)`, `createMeal(input)`, `updateMeal(id, input)`, and `deleteMeal(id)` need the Bearer access token. The client sends food ids and quantities only; the server computes each item as `food value * quantity / serving_size`, rounded to 2 decimals, and a meal total is the sum of its stored items. `MealInput` is `{ mealType, consumedAt, items: [{ foodId, quantity }], notes }` for both create and update.
+- A meal has 1 to 30 items, quantity 0.1 to 5000, notes up to 500 characters (trimmed, blank becomes null), and `consumedAt` with a UTC offset from 2000-01-01 to 24 hours ahead. `updateMeal` replaces the whole meal: an item with the same food and quantity as a stored one keeps its row, so editing notes or time never changes past nutrition.
+- `meals(date)` returns the meals between local midnights of that date in the profile timezone (a clock-change day is 23 or 25 hours), ordered by `consumedAt`; without a profile it is `BAD_USER_INPUT`. A missing, malformed, or foreign meal id gives the same `NOT_FOUND`.
 - `profile` is null until the first `saveProfile`; enums use member names on the wire (`LOSE_FAT`)
 - FastAPI `/docs`, `/redoc`, `/openapi.json` are disabled
 
@@ -86,7 +90,7 @@ Conventions:
 
 - Expected errors are `GraphQLError` with `extensions.code` (see `app/gql/errors.py`); anything else is masked as `INTERNAL_SERVER_ERROR`.
 - Query cost is limited by depth (8), aliases (10), and tokens (1500); the depth limiter alone ignores introspection fields and width.
-- Error codes: `BAD_USER_INPUT`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `UNAUTHENTICATED`.
+- Error codes: `BAD_USER_INPUT`, `EMAIL_TAKEN`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `UNAUTHENTICATED`.
 - Refresh tokens are stateless with no revocation (documented shortcut in `core/security.py`).
 - The app refuses to start with the default or a short (under 32 characters) `SECRET_KEY` unless `ENVIRONMENT` is explicitly `development` or `test` (case-insensitive); an unset `ENVIRONMENT` counts as production. Compose sets `development` by default.
 - Each resolver opens its own session from `info.context.session_factory`; never share one `AsyncSession` across a request.
@@ -144,13 +148,13 @@ Tests abort unless `POSTGRES_DB` ends with `_test`.
 ## Known Gaps
 
 - No refresh token revocation; no rate limiting on login
-- Test suite covers migrations, enum persistence, the GraphQL shell, auth, profile and goals, settings, the food catalog, seeding, and food search
+- Test suite covers migrations, enum persistence, the GraphQL shell, auth, profile and goals, settings, the food catalog, seeding, food search, and meals
 - Flutter app covers auth and onboarding; the saved profile cannot be edited yet; not yet built or run on iOS
 - No Next.js app scaffold yet
 
 ## Next Recommended Work
 
-Follow `odd/tasks/nutrilens-mvp.md`. Next: meals (T3.2).
+Follow `odd/tasks/nutrilens-mvp.md`. Next: the Flutter daily meals view and add-meal flow (T3.3).
 
 ## Working Rules For Future Agents
 

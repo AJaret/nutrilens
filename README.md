@@ -75,7 +75,8 @@ Calorie and macro targets are estimates from the Mifflin-St Jeor equation and fi
 - SQLAlchemy models and a nutrition target calculation service
 - JWT auth: `register`, `login`, `refreshToken`, and `me` (Argon2 password hashing, stateless refresh tokens with no revocation)
 - Profile and goals: `profile` and `saveProfile`, with calorie and macro targets recalculated on every save
-- Meals and the rest follow the plan in `odd/tasks/nutrilens-mvp.md`
+- Food catalog and meals: `foods`, `meals`, `createMeal`, `updateMeal`, and `deleteMeal`, with nutrition computed on the server
+- The rest follows the plan in `odd/tasks/nutrilens-mvp.md`
 - Set a `SECRET_KEY` of 32+ characters when deploying; the app refuses to start with a weak key unless `ENVIRONMENT` is explicitly `development` or `test` (it defaults to production)
 
 Detailed planning notes live in `docs/roadmap.md`.

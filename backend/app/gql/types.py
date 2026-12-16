@@ -1,13 +1,16 @@
 from datetime import date, datetime
+from decimal import Decimal
 
 import strawberry
 
 from app.models import Food as FoodModel
+from app.models import Meal as MealModel
+from app.models import MealItem as MealItemModel
 from app.models import User as UserModel
-from app.models.enums import ActivityLevel, DeficitLevel, GoalType, Sex
+from app.models.enums import ActivityLevel, DeficitLevel, GoalType, MealType, Sex
 from app.services.profile_service import ProfileView
 
-for _enum in (Sex, ActivityLevel, GoalType, DeficitLevel):
+for _enum in (Sex, ActivityLevel, GoalType, DeficitLevel, MealType):
     strawberry.enum(_enum)
 
 
@@ -137,4 +140,75 @@ class Food:
             protein=float(food.protein),
             carbs=float(food.carbs),
             fat=float(food.fat),
+        )
+
+
+@strawberry.input
+class MealItemInput:
+    food_id: strawberry.ID
+    quantity: float
+
+
+@strawberry.input
+class MealInput:
+    meal_type: MealType
+    consumed_at: datetime
+    items: list[MealItemInput]
+    notes: str | None = None
+
+
+@strawberry.type
+class MealItem:
+    id: strawberry.ID
+    food_id: strawberry.ID | None
+    food_name: str
+    quantity: float
+    unit: str
+    calories: float
+    protein: float
+    carbs: float
+    fat: float
+
+    @classmethod
+    def from_model(cls, item: MealItemModel) -> "MealItem":
+        # Float on the wire is deliberate, as for Profile.
+        return cls(
+            id=strawberry.ID(str(item.id)),
+            food_id=None if item.food_id is None else strawberry.ID(str(item.food_id)),
+            food_name=item.food_name,
+            quantity=float(item.quantity),
+            unit=item.unit,
+            calories=float(item.calories),
+            protein=float(item.protein),
+            carbs=float(item.carbs),
+            fat=float(item.fat),
+        )
+
+
+@strawberry.type
+class Meal:
+    id: strawberry.ID
+    meal_type: MealType
+    consumed_at: datetime
+    notes: str | None
+    items: list[MealItem]
+    calories: float
+    protein: float
+    carbs: float
+    fat: float
+
+    @classmethod
+    def from_model(cls, meal: MealModel) -> "Meal":
+        items = sorted(meal.items, key=lambda item: (item.food_name, item.id))
+        # Totals add the stored Decimals and convert once, so they match the rounded items exactly.
+        return cls(
+            id=strawberry.ID(str(meal.id)),
+            meal_type=meal.meal_type,
+            consumed_at=meal.consumed_at,
+            notes=meal.notes,
+            items=[MealItem.from_model(item) for item in items],
+            calories=float(sum((i.calories for i in items), Decimal(0))),
+            protein=float(sum((i.protein for i in items), Decimal(0))),
+            carbs=float(sum((i.carbs for i in items), Decimal(0))),
+            fat=float(sum((i.fat for i in items), Decimal(0))),
         )
