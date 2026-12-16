@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/core/api/api_client.dart';
@@ -6,9 +7,11 @@ import 'package:nutrilens/core/api/token_store.dart';
 import 'package:nutrilens/core/config.dart';
 import 'package:nutrilens/core/ui/juice.dart';
 import 'package:nutrilens/core/ui/theme.dart';
+import 'package:nutrilens/features/auth/data/graphql_auth_repository.dart';
+import 'package:nutrilens/features/auth/domain/auth_repository.dart';
 import 'package:nutrilens/features/auth/presentation/login_screen.dart';
 import 'package:nutrilens/features/auth/presentation/register_screen.dart';
-import 'package:nutrilens/features/auth/presentation/session.dart';
+import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
 import 'package:nutrilens/features/home/presentation/home_screen.dart';
 
 void main() {
@@ -17,47 +20,62 @@ void main() {
   // Lets the page colours reach under the system bars on Android.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final tokens = TokenStore();
-  final session = Session(
+  final repository = GraphqlAuthRepository(
     api: ApiClient(link: HttpLink(apiUrl), tokens: tokens),
     tokens: tokens,
-  )..restore();
-  runApp(NutriLensApp(session: session));
+  );
+  runApp(
+    NutriLensApp(
+      repository: repository,
+      session: SessionCubit(repository)..restore(),
+    ),
+  );
 }
 
 class NutriLensApp extends StatelessWidget {
-  const NutriLensApp({super.key, required this.session});
+  const NutriLensApp({
+    super.key,
+    required this.repository,
+    required this.session,
+  });
 
-  final Session session;
+  final AuthRepository repository;
+  final SessionCubit session;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'NutriLens',
-      theme: buildTheme(),
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: systemOverlay,
-        child: child!,
-      ),
-      home: ListenableBuilder(
-        listenable: session,
-        builder: (context, _) => switch (session.status) {
-          SessionStatus.loading => const Scaffold(
-            backgroundColor: coral,
-            body: Center(child: CircularProgressIndicator()),
+    return RepositoryProvider<AuthRepository>.value(
+      value: repository,
+      child: BlocProvider<SessionCubit>.value(
+        value: session,
+        child: MaterialApp(
+          title: 'NutriLens',
+          theme: buildTheme(),
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: systemOverlay,
+            child: child!,
           ),
-          SessionStatus.signedIn => HomeScreen(session: session),
-          SessionStatus.offline => _OfflineScreen(onRetry: session.restore),
-          SessionStatus.signedOut => _SignedOutFlow(session: session),
-        },
+          home: BlocBuilder<SessionCubit, SessionState>(
+            builder: (context, state) => switch (state) {
+              SessionLoading() => const Scaffold(
+                backgroundColor: coral,
+                body: Center(child: CircularProgressIndicator()),
+              ),
+              SessionSignedIn() => const HomeScreen(),
+              SessionOffline() => _OfflineScreen(
+                onRetry: context.read<SessionCubit>().restore,
+              ),
+              SessionSignedOut() => const _SignedOutFlow(),
+            },
+          ),
+        ),
       ),
     );
   }
 }
 
 class _SignedOutFlow extends StatefulWidget {
-  const _SignedOutFlow({required this.session});
-
-  final Session session;
+  const _SignedOutFlow();
 
   @override
   State<_SignedOutFlow> createState() => _SignedOutFlowState();
@@ -71,8 +89,8 @@ class _SignedOutFlowState extends State<_SignedOutFlow> {
   @override
   Widget build(BuildContext context) {
     return _registering
-        ? RegisterScreen(session: widget.session, onLogin: _toggle)
-        : LoginScreen(session: widget.session, onRegister: _toggle);
+        ? RegisterScreen(onLogin: _toggle)
+        : LoginScreen(onRegister: _toggle);
   }
 }
 

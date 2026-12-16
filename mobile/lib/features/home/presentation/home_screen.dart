@@ -1,16 +1,20 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/core/ui/juice.dart';
 import 'package:nutrilens/core/ui/theme.dart';
-import 'package:nutrilens/features/auth/presentation/session.dart';
+import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.session});
-
-  final Session session;
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
+    final session = context.watch<SessionCubit>();
+    final name = switch (session.state) {
+      SessionSignedIn(:final user) => user.name,
+      _ => '',
+    };
     return JuicePage(
       background: mango,
       top: Padding(
@@ -25,7 +29,7 @@ class HomeScreen extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Hi, ${session.user?.name ?? ''}',
+                'Hi, $name',
                 style: const TextStyle(
                   fontSize: 40,
                   height: 1.05,

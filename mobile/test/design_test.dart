@@ -47,7 +47,9 @@ void main() {
       ),
     );
     if (screen == Screen.home || offline) h.store.tokens = saved;
-    await tester.pumpWidget(NutriLensApp(session: h.session));
+    await tester.pumpWidget(
+      NutriLensApp(repository: h.repository, session: h.session),
+    );
     await h.session.restore();
     await tester.pumpAndSettle();
     if (screen == Screen.register) {

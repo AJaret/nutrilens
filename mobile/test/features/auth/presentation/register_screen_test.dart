@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/features/auth/presentation/register_screen.dart';
-import 'package:nutrilens/features/auth/presentation/session.dart';
+import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
 
 import '../../../support/fakes.dart';
 import '../../../support/harness.dart';
@@ -13,9 +13,7 @@ void main() {
 
   Future<void> pumpRegister(WidgetTester tester, FakeLink link) async {
     h = Harness(link);
-    await tester.pumpWidget(
-      inApp(RegisterScreen(session: h.session, onLogin: () {})),
-    );
+    await tester.pumpWidget(h.inApp(RegisterScreen(onLogin: () {})));
   }
 
   Future<void> fill(
@@ -96,7 +94,7 @@ void main() {
       'email': 'g@example.com',
       'password': 'secret-pass',
     });
-    expect(h.session.status, SessionStatus.signedIn);
+    expect(h.session.state, isA<SessionSignedIn>());
   });
 
   testWidgets('a taken email is explained', (tester) async {

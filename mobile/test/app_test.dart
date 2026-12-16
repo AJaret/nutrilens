@@ -1,7 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/core/api/token_store.dart';
-import 'package:nutrilens/features/auth/presentation/session.dart';
+import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
 import 'package:nutrilens/main.dart';
 
 import 'support/fakes.dart';
@@ -16,7 +18,9 @@ void main() {
     Tokens? tokens,
   }) async {
     final h = Harness(link)..store.tokens = tokens;
-    await tester.pumpWidget(NutriLensApp(session: h.session));
+    await tester.pumpWidget(
+      NutriLensApp(repository: h.repository, session: h.session),
+    );
     return h;
   }
 
@@ -88,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hi, Ada'), findsOneWidget);
-    expect(h.session.status, SessionStatus.signedIn);
+    expect(h.session.state, isA<SessionSignedIn>());
   });
 
   testWidgets('logging in swaps the screen without errors', (tester) async {
@@ -110,5 +114,33 @@ void main() {
 
     expect(find.text('Hi, Ada'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed login keeps the typed email and never shows the '
+      'loading screen', (tester) async {
+    final gate = Completer<void>();
+    final h = await pumpApp(
+      tester,
+      FakeLink((_) async {
+        await gate.future;
+        return failure('INVALID_CREDENTIALS');
+      }),
+    );
+    await h.session.restore();
+    await tester.pumpAndSettle();
+
+    await tester.enterText(field('Email'), 'ada@example.com');
+    await tester.enterText(field('Password'), 'wrong-pass');
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+
+    expect(h.session.state, isA<SessionSignedOut>());
+    expect(find.text('ada@example.com'), findsOneWidget);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('ada@example.com'), findsOneWidget);
+    expect(find.text('Incorrect email or password.'), findsOneWidget);
   });
 }

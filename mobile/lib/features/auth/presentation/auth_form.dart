@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nutrilens/core/api/api_client.dart';
+import 'package:nutrilens/core/api/api_exception.dart';
 import 'package:nutrilens/core/ui/juice.dart';
 import 'package:nutrilens/core/ui/theme.dart';
 

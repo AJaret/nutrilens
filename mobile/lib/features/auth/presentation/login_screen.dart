@@ -1,16 +1,13 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nutrilens/features/auth/domain/auth_repository.dart';
 import 'package:nutrilens/features/auth/presentation/auth_form.dart';
-import 'package:nutrilens/features/auth/presentation/session.dart';
+import 'package:nutrilens/features/auth/presentation/auth_form_cubit.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({
-    super.key,
-    required this.session,
-    required this.onRegister,
-  });
+  const LoginScreen({super.key, required this.onRegister});
 
-  final Session session;
   final VoidCallback onRegister;
 
   @override
@@ -21,43 +18,36 @@ class _LoginScreenState extends State<LoginScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _busy = false;
-  String? _error;
+  late final _cubit = AuthFormCubit(context.read<AuthRepository>());
 
   @override
   void dispose() {
+    _cubit.close();
     _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (_busy || !_form.currentState!.validate()) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    String? error;
-    try {
-      await widget.session.login(_email.text.trim(), _password.text);
+    if (!_form.currentState!.validate()) return;
+    if (await _cubit.login(_email.text.trim(), _password.text)) {
       TextInput.finishAutofillContext();
-    } catch (e) {
-      error = errorText(e);
     }
-    // On success the gate replaces this screen, so it may already be gone.
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _error = error;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
+    return BlocBuilder<AuthFormCubit, AuthFormState>(
+      bloc: _cubit,
+      builder: (context, form) => _build(form),
+    );
+  }
+
+  Widget _build(AuthFormState form) {
     return AuthPage(
       title: 'Welcome back',
       footer: TextButton(
-        onPressed: _busy ? null : widget.onRegister,
+        onPressed: form.busy ? null : widget.onRegister,
         child: const Text('Create an account'),
       ),
       children: [
@@ -69,7 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               TextFormField(
                 controller: _email,
-                enabled: !_busy,
+                enabled: !form.busy,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.username],
@@ -80,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 16),
               PasswordField(
                 controller: _password,
-                enabled: !_busy,
+                enabled: !form.busy,
                 validator: validateLoginPassword,
                 autofillHint: AutofillHints.password,
                 onSubmitted: _submit,
@@ -89,8 +79,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 24),
-        if (_error != null) ErrorBanner(_error!),
-        SubmitButton(label: 'Log in', busy: _busy, onPressed: _submit),
+        if (form.error case final error?) ErrorBanner(error),
+        SubmitButton(label: 'Log in', busy: form.busy, onPressed: _submit),
       ],
     );
   }

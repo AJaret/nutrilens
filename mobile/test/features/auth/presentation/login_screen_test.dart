@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/features/auth/presentation/login_screen.dart';
-import 'package:nutrilens/features/auth/presentation/session.dart';
+import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
 
 import '../../../support/fakes.dart';
 import '../../../support/harness.dart';
@@ -16,9 +16,7 @@ void main() {
     h = Harness(link);
     openedRegister = 0;
     await tester.pumpWidget(
-      inApp(
-        LoginScreen(session: h.session, onRegister: () => openedRegister++),
-      ),
+      h.inApp(LoginScreen(onRegister: () => openedRegister++)),
     );
   }
 
@@ -71,7 +69,7 @@ void main() {
       'email': 'ada@example.com',
       'password': 'secret-pass',
     });
-    expect(h.session.status, SessionStatus.signedIn);
+    expect(h.session.state, isA<SessionSignedIn>());
   });
 
   testWidgets('wrong credentials show a clear message and re-enable submit', (
@@ -139,7 +137,7 @@ void main() {
 
     await fillAndSubmit(tester);
     await tester.pump();
-    await tester.pumpWidget(inApp(const SizedBox()));
+    await tester.pumpWidget(h.inApp(const SizedBox()));
     gate.complete();
     await tester.pumpAndSettle();
 

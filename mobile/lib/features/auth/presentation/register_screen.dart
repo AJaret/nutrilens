@@ -1,16 +1,13 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nutrilens/features/auth/domain/auth_repository.dart';
 import 'package:nutrilens/features/auth/presentation/auth_form.dart';
-import 'package:nutrilens/features/auth/presentation/session.dart';
+import 'package:nutrilens/features/auth/presentation/auth_form_cubit.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({
-    super.key,
-    required this.session,
-    required this.onLogin,
-  });
+  const RegisterScreen({super.key, required this.onLogin});
 
-  final Session session;
   final VoidCallback onLogin;
 
   @override
@@ -22,11 +19,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _busy = false;
-  String? _error;
+  late final _cubit = AuthFormCubit(context.read<AuthRepository>());
 
   @override
   void dispose() {
+    _cubit.close();
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -34,36 +31,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    if (_busy || !_form.currentState!.validate()) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    String? error;
-    try {
-      await widget.session.register(
-        _name.text.trim(),
-        _email.text.trim(),
-        _password.text,
-      );
-      TextInput.finishAutofillContext();
-    } catch (e) {
-      error = errorText(e);
-    }
-    // On success the gate replaces this screen, so it may already be gone.
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _error = error;
-    });
+    if (!_form.currentState!.validate()) return;
+    final done = await _cubit.register(
+      _name.text.trim(),
+      _email.text.trim(),
+      _password.text,
+    );
+    if (done) TextInput.finishAutofillContext();
   }
 
   @override
   Widget build(BuildContext context) {
+    return BlocBuilder<AuthFormCubit, AuthFormState>(
+      bloc: _cubit,
+      builder: (context, form) => _build(form),
+    );
+  }
+
+  Widget _build(AuthFormState form) {
     return AuthPage(
       title: 'Create your account',
       footer: TextButton(
-        onPressed: _busy ? null : widget.onLogin,
+        onPressed: form.busy ? null : widget.onLogin,
         child: const Text('I already have an account'),
       ),
       children: [
@@ -75,7 +64,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               TextFormField(
                 controller: _name,
-                enabled: !_busy,
+                enabled: !form.busy,
                 keyboardType: TextInputType.name,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
@@ -86,7 +75,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _email,
-                enabled: !_busy,
+                enabled: !form.busy,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
@@ -97,7 +86,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
               PasswordField(
                 controller: _password,
-                enabled: !_busy,
+                enabled: !form.busy,
                 validator: validateNewPassword,
                 autofillHint: AutofillHints.newPassword,
                 onSubmitted: _submit,
@@ -106,8 +95,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
         const SizedBox(height: 24),
-        if (_error != null) ErrorBanner(_error!),
-        SubmitButton(label: 'Create account', busy: _busy, onPressed: _submit),
+        if (form.error case final error?) ErrorBanner(error),
+        SubmitButton(
+          label: 'Create account',
+          busy: form.busy,
+          onPressed: _submit,
+        ),
       ],
     );
   }
