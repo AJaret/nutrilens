@@ -49,7 +49,7 @@ class Query:
         return [Food.from_model(food) for food in await food_service.search_foods(info.context.session_factory, search, limit)]
 
     @strawberry.field
-    async def meals(self, info: Info[Context, None], date: date) -> list[Meal]:
+    async def meals(self, info: Info[Context, None], date: date | None = None) -> list[Meal]:
         user = await auth_service.authenticate(
             info.context.session_factory, info.context.request.headers.get("authorization")
         )
@@ -86,11 +86,12 @@ class Mutation:
         return Profile.from_view(view)
 
     @strawberry.mutation
-    async def create_meal(self, info: Info[Context, None], input: MealInput) -> Meal:
+    async def create_meal(self, info: Info[Context, None], input: MealInput, id: strawberry.ID | None = None) -> Meal:
         user = await auth_service.authenticate(
             info.context.session_factory, info.context.request.headers.get("authorization")
         )
-        return Meal.from_model(await meal_service.create_meal(info.context.session_factory, user.id, **_meal_args(input)))
+        meal = await meal_service.create_meal(info.context.session_factory, user.id, **_meal_args(input), meal_id=id)
+        return Meal.from_model(meal)
 
     @strawberry.mutation
     async def update_meal(self, info: Info[Context, None], id: strawberry.ID, input: MealInput) -> Meal:

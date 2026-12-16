@@ -1,9 +1,10 @@
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
-from uuid import UUID
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -97,19 +98,33 @@ async def create_meal(
     consumed_at: datetime,
     items: list[tuple[str, float]],
     notes: str | None,
+    meal_id: str | None = None,
 ) -> Meal:
-    wanted, notes = _validate(consumed_at, items, notes)
-    async with session_factory() as session, session.begin():
-        foods = await _foods(session, wanted)
-        meal = Meal(
-            user_id=user_id,
-            meal_type=meal_type,
-            consumed_at=consumed_at,
-            notes=notes,
-            items=[_item(foods[food_id], quantity) for food_id, quantity in wanted],
-        )
-        session.add(meal)
-    return meal
+    try:
+        new_id = uuid4() if meal_id is None else UUID(meal_id)
+    except ValueError:
+        raise _bad_input("Meal id must be a UUID") from None
+    wanted, clean_notes = _validate(consumed_at, items, notes)
+    try:
+        async with session_factory() as session, session.begin():
+            foods = await _foods(session, wanted)
+            meal = Meal(
+                id=new_id,
+                user_id=user_id,
+                meal_type=meal_type,
+                consumed_at=consumed_at,
+                notes=clean_notes,
+                items=[_item(foods[food_id], quantity) for food_id, quantity in wanted],
+            )
+            session.add(meal)
+        return meal
+    except IntegrityError:
+        if meal_id is None:
+            raise
+    # The id is taken: a retry whose first response was lost. Updating keeps any change made before the retry.
+    return await update_meal(
+        session_factory, user_id, meal_id, meal_type=meal_type, consumed_at=consumed_at, items=items, notes=notes
+    )
 
 
 async def update_meal(
@@ -156,13 +171,15 @@ async def delete_meal(session_factory: SessionFactory, user_id: UUID, meal_id: s
             raise _not_found()
 
 
-async def meals_on(session_factory: SessionFactory, user_id: UUID, day: date) -> list[Meal]:
+async def meals_on(session_factory: SessionFactory, user_id: UUID, day: date | None) -> list[Meal]:
     view = await profile_service.get_profile(session_factory, user_id)
     if view is None:
         raise _bad_input("Save your profile first so the day can follow your timezone")
+    zone = ZoneInfo(view.profile.timezone)
+    if day is None:
+        day = _now().astimezone(zone).date()
     if not DAY_RANGE[0] <= day <= DAY_RANGE[1]:
         return []
-    zone = ZoneInfo(view.profile.timezone)
     # Local midnights, not +24 hours: a day with a clock change is 23 or 25 hours long.
     start = datetime.combine(day, time.min, zone)
     end = datetime.combine(day + timedelta(days=1), time.min, zone)

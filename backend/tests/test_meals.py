@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -320,3 +321,50 @@ async def test_reading_meals_without_a_profile_asks_for_one(client):
     result = await gql(client, MEALS, {"date": "2026-03-10"}, token=token)
     assert code_of(result) == "BAD_USER_INPUT"
     assert "profile" in result["errors"][0]["message"].lower()
+
+
+CREATE_WITH_ID = "mutation($id: ID, $input: MealInput!) { createMeal(id: $id, input: $input) { %s } }" % FIELDS
+
+
+async def test_repeating_a_client_id_updates_the_meal_instead_of_adding_one(client, token):
+    meal_id = str(uuid.uuid4())
+    first = (await gql(client, CREATE_WITH_ID, {"id": meal_id, "input": meal_input((EGG, 100))}, token=token))["data"]["createMeal"]
+    assert first["id"] == meal_id
+    same = (await gql(client, CREATE_WITH_ID, {"id": meal_id, "input": meal_input((EGG, 100))}, token=token))["data"]["createMeal"]
+    assert same == first
+    changed = await gql(client, CREATE_WITH_ID, {"id": meal_id, "input": meal_input((EGG, 100), (RICE, 50))}, token=token)
+    assert await meals(client, token) == [changed["data"]["createMeal"]]
+    assert len(changed["data"]["createMeal"]["items"]) == 2
+
+
+async def test_simultaneous_creates_with_one_id_leave_one_meal(client, token):
+    variables = {"id": str(uuid.uuid4()), "input": meal_input((EGG, 100))}
+    results = await asyncio.gather(*(gql(client, CREATE_WITH_ID, variables, token=token) for _ in range(5)))
+    assert all("errors" not in result for result in results), results
+    assert len(await meals(client, token)) == 1
+
+
+async def test_another_users_id_cannot_be_reused(client, token):
+    meal = await create(client, token, (EGG, 100))
+    other = await token_for(client, "bob@example.com")
+    await save(client, other)
+    result = await gql(client, CREATE_WITH_ID, {"id": meal["id"], "input": meal_input((RICE, 5))}, token=other)
+    assert code_of(result) == "NOT_FOUND"
+    assert await meals(client, other) == [] and await meals(client, token) == [meal]
+
+
+async def test_a_malformed_client_id_is_bad_input(client, token):
+    result = await gql(client, CREATE_WITH_ID, {"id": "nope", "input": meal_input()}, token=token)
+    assert code_of(result) == "BAD_USER_INPUT"
+
+
+@pytest.mark.parametrize("timezone", ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+async def test_meals_without_a_date_are_todays_in_the_profile_timezone(client, monkeypatch, timezone):
+    # At 12:00 UTC it is already the 11th in Kiritimati (+14) and still the 10th in Pago Pago (-11).
+    token = await token_for(client)
+    await save(client, token, timezone=timezone)
+    monkeypatch.setattr(meal_service, "_now", lambda: datetime(2026, 3, 10, 12, tzinfo=UTC))
+    now = await create(client, token, consumedAt="2026-03-10T12:00:00+00:00")
+    await create(client, token, consumedAt="2026-03-09T09:00:00+00:00")
+    result = await gql(client, "{ meals { id } }", token=token)
+    assert result["data"]["meals"] == [{"id": now["id"]}]
