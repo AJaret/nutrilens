@@ -60,7 +60,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 - [x] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas; reject future birth dates and unknown timezones as `BAD_USER_INPUT`.
 - [x] T2.2 App redesign, requested by the owner on 2026-12-15 because the stock Material look is too plain: agree the visual direction first, then a shared theme and components, applied to login, register, and home. Must come before any new screen.
 - [x] T2.2b App architecture, requested by the owner on 2026-12-16: Cubit (`flutter_bloc`) for state, code grouped by feature with domain, data, and presentation layers. No visible change. Must come before onboarding. Route: file moves inline, then one delegated writer (2+ non-trivial files).
-- [ ] T2.3 Flutter onboarding flow, built on the new design.
+- [ ] T2.3 Flutter onboarding flow, built on the new design. One question per screen: goal, pace (fat loss only), sex and birth date, height and weight, activity; then the calculated goal. Signed-in users without a profile cannot reach home until it is saved. Going back keeps the answers. The device supplies the timezone. The app never recalculates or repeats the backend formulas. Home shows the daily calorie goal. Route: one delegated writer (2+ non-trivial files).
 
 ### Slice 3: Foods and meals
 
