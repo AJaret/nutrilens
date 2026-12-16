@@ -99,9 +99,19 @@ Conventions:
 - `meal_items`
 - `weight_logs`
 
+## Mobile Architecture
+
+`mobile/lib/core/` holds what features share (API client, tokens, theme). Each feature lives in `mobile/lib/features/<name>/`:
+
+- `domain/`: plain models and the repository interface. No Flutter or GraphQL.
+- `data/`: the repository implementation over `ApiClient`.
+- `presentation/`: cubits (`flutter_bloc`) and screens. Screens never call the API directly.
+
+Use a Cubit by default, and a Bloc only when events need handling such as debounce. Keep `setState` for state only one widget cares about. Do not add use-case classes, duplicate models, or another HTTP library (`graphql_flutter` already brings one). `core` never imports a feature. Check `isClosed` before emitting after an await in screen-scoped cubits.
+
 ## Mobile Design
 
-New screens use `mobile/lib/theme.dart` (colours, component styles) and `mobile/lib/juice.dart` (waves, drawings). One full colour per screen, Sora font, light theme only, and no invented data. `mobile/test/design_test.dart` checks small screens, contrast, and tap targets: add each new screen to it.
+New screens use `mobile/lib/core/ui/theme.dart` (colours, component styles) and `mobile/lib/core/ui/juice.dart` (waves, drawings). One full colour per screen, Sora font, light theme only, and no invented data. `mobile/test/design_test.dart` checks small screens, contrast, and tap targets: add each new screen to it.
 
 ## Key Files To Read First
 
