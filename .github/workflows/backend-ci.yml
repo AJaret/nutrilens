@@ -16,7 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        # Same official image; Docker Hub rate-limits shared CI runners.
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: nutrilens
           POSTGRES_PASSWORD: nutrilens
