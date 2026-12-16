@@ -64,7 +64,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 ### Slice 3: Foods and meals
 
-- [ ] T3.1 Food catalog seed and search.
+- [ ] T3.1 Food catalog seed and search. About 150 common foods per 100 g, taken from USDA FoodData Central SR Legacy with their FDC id. `python -m app.seed` upserts them with stable ids and runs after migrations on start. `foods(search, limit)` needs a signed-in user. Route: one delegated writer (2+ non-trivial files); the parent checks every value against the source.
 - [ ] T3.2 Meal CRUD with server-computed nutrition and name snapshots; add the snapshot column.
 - [ ] T3.3 Flutter daily meal view and add-meal flow.
 
