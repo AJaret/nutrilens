@@ -64,7 +64,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 ### Slice 3: Foods and meals
 
-- [ ] T3.1 Food catalog seed and search. About 150 common foods per 100 g, taken from USDA FoodData Central SR Legacy with their FDC id. `python -m app.seed` upserts them with stable ids and runs after migrations on start. `foods(search, limit)` needs a signed-in user. Route: one delegated writer (2+ non-trivial files); the parent checks every value against the source.
+- [x] T3.1 Food catalog seed and search. About 150 common foods per 100 g, taken from USDA FoodData Central SR Legacy with their FDC id. `python -m app.seed` upserts them with stable ids and runs after migrations on start. `foods(search, limit)` needs a signed-in user. Route: one delegated writer (2+ non-trivial files); the parent checks every value against the source.
 - [ ] T3.2 Meal CRUD with server-computed nutrition and name snapshots; add the snapshot column.
 - [ ] T3.3 Flutter daily meal view and add-meal flow.
 
@@ -114,6 +114,8 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 - 2026-12-16: T2.3 done in `12ae511` on `feat/onboarding`; route: one delegated writer, reviewed by the parent. RED: 11 test files failed to load without the profile feature. Parent review found two more defects, each fixed RED then GREEN: changing an answer while saving cleared the busy state and allowed a second save, and steps shared one scroll position. GREEN: 155 tests. On the Android 15 emulator against the local API: register, every step, system back, empty fields, server rejection below BMI 18.5, save while offline then retry, result (1742 kcal, checked by hand against the formula), restart, log out, wrong password, log in, offline and retry; no password or token in logcat. This walkthrough also covers the cubit change of T2.2b. An earlier T2.2b walkthrough that day was void: the APK install had failed for lack of emulator storage and the old build was tested. Check `lastUpdateTime` after each install; a full emulator needs the app uninstalled first.
 
+- 2026-12-16: T3.1 done in `673d9e3` on `feat/food-catalog`; route: one delegated writer, reviewed and rerun by the parent. 158 foods; the parent compared every value with the USDA files: no mismatch. RED: missing `seed` module; later, commas in a query found nothing. GREEN: 227 tests. On the running API: the restart seeded the empty table, a second seed changed no row, searches and the unauthenticated error work. Names are English only, so Spanish searches find nothing. Trimming plurals is loose ("peas" also finds "Peach"), accepted for a small catalog.
+
 ## Next step
 
-T3.1: food catalog seed and search. Try the iOS build on the owner's Mac when convenient.
+T3.2: meal CRUD with server-computed nutrition. Try the iOS build on the owner's Mac when convenient.
