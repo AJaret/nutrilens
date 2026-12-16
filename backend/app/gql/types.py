@@ -2,6 +2,7 @@ from datetime import date, datetime
 
 import strawberry
 
+from app.models import Food as FoodModel
 from app.models import User as UserModel
 from app.models.enums import ActivityLevel, DeficitLevel, GoalType, Sex
 from app.services.profile_service import ProfileView
@@ -110,4 +111,30 @@ class Profile:
                 target_fat=float(goal.target_fat),
                 calculated_at=goal.calculated_at,
             ),
+        )
+
+
+@strawberry.type
+class Food:
+    id: strawberry.ID
+    name: str
+    serving_size: float
+    serving_unit: str
+    calories: float
+    protein: float
+    carbs: float
+    fat: float
+
+    @classmethod
+    def from_model(cls, food: FoodModel) -> "Food":
+        # Float on the wire is deliberate, as for Profile.
+        return cls(
+            id=strawberry.ID(str(food.id)),
+            name=food.name,
+            serving_size=float(food.serving_size),
+            serving_unit=food.serving_unit,
+            calories=float(food.calories),
+            protein=float(food.protein),
+            carbs=float(food.carbs),
+            fat=float(food.fat),
         )

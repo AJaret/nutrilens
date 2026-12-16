@@ -16,5 +16,5 @@ USER app
 
 EXPOSE 8000
 
-# Migrate on boot; exec so uvicorn receives signals. The host may inject PORT.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Migrate and seed the food catalog on boot; exec so uvicorn receives signals. The host may inject PORT.
+CMD ["sh", "-c", "alembic upgrade head && python -m app.seed && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

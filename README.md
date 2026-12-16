@@ -8,7 +8,7 @@ Phase 1 is intentionally centered on a usable product, not an oversized first re
 
 - JWT authentication
 - User profile and calorie goal calculation
-- Seeded food catalog
+- Seeded food catalog (about 150 common foods, USDA FoodData Central, SR Legacy, public domain CC0)
 - Manual meal tracking
 - Daily dashboard
 - Weight and progress history
@@ -40,7 +40,7 @@ docker-compose.yml
 ## Quick Start
 
 1. Optionally copy `.env.example` to `.env`; every variable has a working default.
-2. Run `docker compose up --build`. The API applies migrations on start.
+2. Run `docker compose up --build`. The API applies migrations and seeds the food catalog on start (`python -m app.seed` does the same by hand and is safe to repeat).
 3. Open `http://localhost:8000/graphql` for GraphiQL; `GET /health` returns the liveness status.
 
 Use the isolated form (`-p nutrilens-dev` plus port overrides) only when 8000 or 5432 are taken or other projects run on this machine; otherwise plain `docker compose` works. The Postgres port is published on 127.0.0.1 only, the API port on all interfaces.

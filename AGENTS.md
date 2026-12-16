@@ -63,20 +63,22 @@ Recommended implementation order:
 
 ## Backend Status
 
-Auth, profile, and goals are implemented over GraphQL. Foods, meals, dashboard, and weight history flows are not.
+Auth, profile, goals, and the food catalog are implemented over GraphQL. Meals, dashboard, and weight history flows are not.
 
 - FastAPI app in `backend/app/main.py` with Strawberry mounted at `/graphql` (GraphiQL on).
-- `backend/app/gql/`: context, error contract, GraphQL types, and schema (`register`, `login`, `refreshToken`, `me`, `profile`, `saveProfile`).
+- `backend/app/gql/`: context, error contract, GraphQL types, and schema (`register`, `login`, `refreshToken`, `me`, `profile`, `saveProfile`, `foods`).
 - `backend/app/services/auth_service.py` and `backend/app/core/security.py`: auth rules, Argon2 hashing (off the event loop), and JWT helpers.
 - `backend/app/db/session.py`: async SQLAlchemy engine and session factory.
 - SQLAlchemy models for all MVP resources, initial Alembic migration (applied on container start).
+- Food catalog: `backend/app/data/foods.csv` (158 foods per 100 g from USDA FoodData Central, SR Legacy, public domain CC0). `python -m app.seed` upserts it by stable `uuid5(fdc_id)` ids; it runs after the migration on every start, never deletes rows, and only touches `updated_at` when a value changed. Search is in `services/food_service.py`.
 - Goal formulas in `backend/app/services/goal_service.py`; `profile_service.py` saves the profile, the weight log, and a new goal in one transaction.
 
 Current endpoint behavior:
 
 - `GET /` returns name, status, and `docs: "/graphql"`
 - `GET /health` returns `{"status": "ok"}`
-- `/graphql` exposes `register`, `login`, `refreshToken`, and `saveProfile` mutations and the `me` and `profile` queries (Bearer access token for `me`, `profile`, and `saveProfile`)
+- `/graphql` exposes `register`, `login`, `refreshToken`, and `saveProfile` mutations and the `me`, `profile`, and `foods(search: "", limit: 20)` queries (Bearer access token for `me`, `profile`, `foods`, and `saveProfile`)
+- `foods` returns up to `limit` (1 to 50) catalog foods per 100 g: every search word must appear in the name, in any order, case and accents ignored, simple English plurals match the singular; names starting with the text come first
 - `profile` is null until the first `saveProfile`; enums use member names on the wire (`LOSE_FAT`)
 - FastAPI `/docs`, `/redoc`, `/openapi.json` are disabled
 
@@ -132,7 +134,8 @@ New screens use `mobile/lib/core/ui/theme.dart` (colours, component styles) and 
 
 From repo root (prefix with `POSTGRES_PORT=55432 API_PORT=18000` and `-p nutrilens-dev` when the default ports are busy; the container runs as non-root, hence `python -m pytest`):
 
-- `docker compose up --build` (API migrates itself on start)
+- `docker compose up --build` (API migrates and seeds the catalog itself on start)
+- `docker compose exec api python -m app.seed` re-runs the seed by hand
 - `docker compose up -d db`, then `docker compose run --rm -e POSTGRES_DB=nutrilens_test api sh -c "pip install -q -r requirements-dev.txt && python -m pytest -q"`
 - `docker compose down -v` to leave no containers or volumes behind
 
@@ -141,14 +144,13 @@ Tests abort unless `POSTGRES_DB` ends with `_test`.
 ## Known Gaps
 
 - No refresh token revocation; no rate limiting on login
-- No food seed script yet
-- Test suite covers migrations, enum persistence, the GraphQL shell, auth, profile and goals, and settings
+- Test suite covers migrations, enum persistence, the GraphQL shell, auth, profile and goals, settings, the food catalog, seeding, and food search
 - Flutter app covers auth and onboarding; the saved profile cannot be edited yet; not yet built or run on iOS
 - No Next.js app scaffold yet
 
 ## Next Recommended Work
 
-Follow `odd/tasks/nutrilens-mvp.md`. Next: food catalog (T3.1).
+Follow `odd/tasks/nutrilens-mvp.md`. Next: meals (T3.2).
 
 ## Working Rules For Future Agents
 

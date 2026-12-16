@@ -4,9 +4,9 @@ from strawberry.types import Info
 
 from app.gql.context import Context
 from app.gql.errors import log_unexpected_errors, mask_errors_extension
-from app.gql.types import AuthPayload, LoginInput, Profile, RegisterInput, SaveProfileInput, TokenPair, User
+from app.gql.types import AuthPayload, Food, LoginInput, Profile, RegisterInput, SaveProfileInput, TokenPair, User
 from app.models import User as UserModel
-from app.services import auth_service, profile_service
+from app.services import auth_service, food_service, profile_service
 
 MAX_QUERY_DEPTH = 8
 # The depth limiter ignores introspection fields and never bounds width, so aliases
@@ -40,6 +40,11 @@ class Query:
         )
         view = await profile_service.get_profile(info.context.session_factory, user.id)
         return None if view is None else Profile.from_view(view)
+
+    @strawberry.field
+    async def foods(self, info: Info[Context, None], search: str = "", limit: int = 20) -> list[Food]:
+        await auth_service.authenticate(info.context.session_factory, info.context.request.headers.get("authorization"))
+        return [Food.from_model(food) for food in await food_service.search_foods(info.context.session_factory, search, limit)]
 
 
 @strawberry.type
