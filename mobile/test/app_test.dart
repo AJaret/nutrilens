@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/core/api/token_store.dart';
 import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
-import 'package:nutrilens/main.dart';
 
 import 'support/fakes.dart';
 import 'support/harness.dart';
@@ -18,9 +17,7 @@ void main() {
     Tokens? tokens,
   }) async {
     final h = Harness(link)..store.tokens = tokens;
-    await tester.pumpWidget(
-      NutriLensApp(repository: h.repository, session: h.session),
-    );
+    await tester.pumpWidget(h.app());
     return h;
   }
 
@@ -33,7 +30,7 @@ void main() {
   testWidgets('a stored session lands on home with a greeting', (tester) async {
     final h = await pumpApp(
       tester,
-      FakeLink((_) => ok({'me': userJson(name: 'Grace')})),
+      FakeLink((_) => ok(account(name: 'Grace'))),
       tokens: saved,
     );
     await h.session.restore();
@@ -45,7 +42,7 @@ void main() {
   testWidgets('log out returns to the login screen', (tester) async {
     final h = await pumpApp(
       tester,
-      FakeLink((_) => ok({'me': userJson()})),
+      FakeLink((_) => ok(account())),
       tokens: saved,
     );
     await h.session.restore();
@@ -87,7 +84,7 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
     expect(h.store.tokens, saved);
 
-    link.handler = (_) => ok({'me': userJson()});
+    link.handler = (_) => ok(account());
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
 
@@ -101,6 +98,7 @@ void main() {
       FakeLink(
         (_) => ok({
           'login': {'user': userJson(), 'tokens': tokensJson('a1', 'r1')},
+          ...account(),
         }),
       ),
     );

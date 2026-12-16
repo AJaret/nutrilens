@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nutrilens/core/ui/error_text.dart';
 import 'package:nutrilens/features/auth/domain/auth_repository.dart';
-import 'package:nutrilens/features/auth/presentation/auth_form.dart';
 
 class AuthFormState {
   const AuthFormState({this.busy = false, this.error});

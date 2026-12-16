@@ -52,6 +52,21 @@ Map<String, dynamic> userJson({String name = 'Ada'}) => {
   'email': 'ada@example.com',
 };
 
+Map<String, dynamic> goalJson({num target = 2100}) => {
+  'maintenanceCalories': 2400,
+  'targetCalories': target,
+  'targetProtein': 150,
+  'targetCarbs': 220.5,
+  'targetFat': 70,
+};
+
+/// What me and profile answer together for a signed-in account, so a handler
+/// can serve both operations with one reply.
+Map<String, dynamic> account({String name = 'Ada', bool onboarded = true}) => {
+  'me': userJson(name: name),
+  'profile': onboarded ? {'goal': goalJson()} : null,
+};
+
 class MemoryTokenStore implements TokenStore {
   MemoryTokenStore([this.tokens]);
 

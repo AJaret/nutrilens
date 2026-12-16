@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/core/ui/juice.dart';
 import 'package:nutrilens/core/ui/theme.dart';
 import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
+import 'package:nutrilens/features/profile/domain/profile.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.goal});
+
+  final DailyGoal goal;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +38,17 @@ class HomeScreen extends StatelessWidget {
                   height: 1.05,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Daily goal: ${goal.calories.round()} kcal',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),

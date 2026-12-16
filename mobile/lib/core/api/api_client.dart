@@ -116,8 +116,12 @@ class ApiClient {
     final error = result.exception;
     if (error == null) return result.data ?? const {};
     if (error.graphqlErrors.isNotEmpty) {
-      final code = error.graphqlErrors.first.extensions?['code'];
-      throw ApiException(code is String ? code : 'INTERNAL_SERVER_ERROR');
+      final first = error.graphqlErrors.first;
+      final code = first.extensions?['code'];
+      throw ApiException(
+        code is String ? code : 'INTERNAL_SERVER_ERROR',
+        message: first.message,
+      );
     }
     throw const ApiException(ApiException.network);
   }

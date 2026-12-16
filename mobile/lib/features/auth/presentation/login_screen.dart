@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nutrilens/core/ui/widgets.dart';
 import 'package:nutrilens/features/auth/domain/auth_repository.dart';
 import 'package:nutrilens/features/auth/presentation/auth_form.dart';
 import 'package:nutrilens/features/auth/presentation/auth_form_cubit.dart';

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/core/api/api_client.dart';
@@ -13,6 +14,10 @@ import 'package:nutrilens/features/auth/presentation/login_screen.dart';
 import 'package:nutrilens/features/auth/presentation/register_screen.dart';
 import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
 import 'package:nutrilens/features/home/presentation/home_screen.dart';
+import 'package:nutrilens/features/profile/data/graphql_profile_repository.dart';
+import 'package:nutrilens/features/profile/domain/profile_repository.dart';
+import 'package:nutrilens/features/profile/presentation/onboarding_screen.dart';
+import 'package:nutrilens/features/profile/presentation/profile_cubit.dart';
 
 void main() {
   // restore() reads secure storage, which needs the platform channels.
@@ -20,32 +25,41 @@ void main() {
   // Lets the page colours reach under the system bars on Android.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final tokens = TokenStore();
-  final repository = GraphqlAuthRepository(
-    api: ApiClient(link: HttpLink(apiUrl), tokens: tokens),
-    tokens: tokens,
-  );
+  final api = ApiClient(link: HttpLink(apiUrl), tokens: tokens);
+  final repository = GraphqlAuthRepository(api: api, tokens: tokens);
   runApp(
     NutriLensApp(
       repository: repository,
+      profiles: GraphqlProfileRepository(api: api),
       session: SessionCubit(repository)..restore(),
     ),
   );
 }
 
+Future<String> _deviceTimezone() async =>
+    (await FlutterTimezone.getLocalTimezone()).identifier;
+
 class NutriLensApp extends StatelessWidget {
   const NutriLensApp({
     super.key,
     required this.repository,
+    required this.profiles,
     required this.session,
+    this.timezone = _deviceTimezone,
   });
 
   final AuthRepository repository;
+  final ProfileRepository profiles;
   final SessionCubit session;
+  final Future<String> Function() timezone;
 
   @override
   Widget build(BuildContext context) {
-    return RepositoryProvider<AuthRepository>.value(
-      value: repository,
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<AuthRepository>.value(value: repository),
+        RepositoryProvider<ProfileRepository>.value(value: profiles),
+      ],
       child: BlocProvider<SessionCubit>.value(
         value: session,
         child: MaterialApp(
@@ -57,11 +71,8 @@ class NutriLensApp extends StatelessWidget {
           ),
           home: BlocBuilder<SessionCubit, SessionState>(
             builder: (context, state) => switch (state) {
-              SessionLoading() => const Scaffold(
-                backgroundColor: coral,
-                body: Center(child: CircularProgressIndicator()),
-              ),
-              SessionSignedIn() => const HomeScreen(),
+              SessionLoading() => const _Loading(),
+              SessionSignedIn() => _SignedIn(timezone: timezone),
               SessionOffline() => _OfflineScreen(
                 onRetry: context.read<SessionCubit>().restore,
               ),
@@ -72,6 +83,42 @@ class NutriLensApp extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Signed in: the profile decides between onboarding and home. It lives here
+/// so another account starts with a fresh one.
+class _SignedIn extends StatelessWidget {
+  const _SignedIn({required this.timezone});
+
+  final Future<String> Function() timezone;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) =>
+          ProfileCubit(context.read<ProfileRepository>())..load(),
+      child: BlocBuilder<ProfileCubit, ProfileState>(
+        builder: (context, state) => switch (state) {
+          ProfileLoading() => const _Loading(),
+          ProfileMissing() => OnboardingScreen(timezone: timezone),
+          ProfileReady(:final goal) => HomeScreen(goal: goal),
+          ProfileFailed() => _OfflineScreen(
+            onRetry: context.read<ProfileCubit>().load,
+          ),
+        },
+      ),
+    );
+  }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    backgroundColor: coral,
+    body: Center(child: CircularProgressIndicator()),
+  );
 }
 
 class _SignedOutFlow extends StatefulWidget {

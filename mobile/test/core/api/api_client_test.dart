@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:nutrilens/core/api/api_client.dart';
 import 'package:nutrilens/core/api/api_exception.dart';
 import 'package:nutrilens/core/api/token_store.dart';
@@ -178,5 +179,32 @@ void main() {
 
     expect(error.code, 'UNAUTHENTICATED');
     expect(link.requests, isEmpty);
+  });
+
+  test('keeps the server message of a GraphQL error', () async {
+    final link = FakeLink(
+      (_) => Response(
+        errors: [
+          GraphQLError(
+            message: 'Height must be between 100 and 250',
+            extensions: {'code': 'BAD_USER_INPUT'},
+          ),
+        ],
+        response: {},
+      ),
+    );
+
+    final e = await failureOf(build(link).send(_doc, authenticated: true));
+
+    expect(e.code, 'BAD_USER_INPUT');
+    expect(e.message, 'Height must be between 100 and 250');
+  });
+
+  test('a network failure has no server message', () async {
+    final link = FakeLink((_) => unreachable());
+
+    final e = await failureOf(build(link).send(_doc, authenticated: true));
+
+    expect(e.message, isNull);
   });
 }

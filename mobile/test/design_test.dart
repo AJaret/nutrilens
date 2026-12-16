@@ -5,12 +5,33 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutrilens/core/api/token_store.dart';
-import 'package:nutrilens/main.dart';
+import 'package:nutrilens/features/profile/presentation/onboarding_cubit.dart';
 
 import 'support/fakes.dart';
 import 'support/harness.dart';
 
-enum Screen { login, register, home, offline }
+enum Screen {
+  login,
+  register,
+  home,
+  offline,
+  goal,
+  pace,
+  about,
+  body,
+  activity,
+  result,
+}
+
+/// The onboarding screens, by the step they show.
+final _onboarding = {
+  Screen.goal: OnboardingStep.goal,
+  Screen.pace: OnboardingStep.pace,
+  Screen.about: OnboardingStep.about,
+  Screen.body: OnboardingStep.body,
+  Screen.activity: OnboardingStep.activity,
+  Screen.result: OnboardingStep.result,
+};
 
 void main() {
   const saved = Tokens(access: 'a1', refresh: 'r1');
@@ -32,30 +53,44 @@ void main() {
     double textScale = 1,
     String name = 'Ada',
   }) async {
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    void resize(Size size, double textScale) {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    }
+
+    // Answering needs every button on screen, so walk on a roomy one.
+    resize(const Size(390, 844), 1);
     addTearDown(() {
       tester.view.reset();
       tester.platformDispatcher.clearTextScaleFactorTestValue();
     });
     final offline = screen == Screen.offline;
+    final onboarding = _onboarding[screen];
     final h = Harness(
       FakeLink(
-        (_) => offline ? unreachable() : ok({'me': userJson(name: name)}),
+        (_) => offline
+            ? unreachable()
+            : ok({
+                ...account(name: name, onboarded: onboarding == null),
+                'saveProfile': {'goal': goalJson()},
+              }),
       ),
     );
-    if (screen == Screen.home || offline) h.store.tokens = saved;
-    await tester.pumpWidget(
-      NutriLensApp(repository: h.repository, session: h.session),
-    );
+    if (screen == Screen.home || offline || onboarding != null) {
+      h.store.tokens = saved;
+    }
+    await tester.pumpWidget(h.app());
     await h.session.restore();
     await tester.pumpAndSettle();
     if (screen == Screen.register) {
       await tester.tap(find.text('Create an account'));
       await tester.pumpAndSettle();
     }
+    if (onboarding != null) await walkTo(tester, onboarding);
+    resize(size, textScale);
+    await tester.pumpAndSettle();
   }
 
   final sizes = {
@@ -84,6 +119,12 @@ void main() {
       handle.dispose();
     });
   }
+
+  testWidgets('the goal shows on home', (tester) async {
+    await pumpScreen(tester, Screen.home);
+
+    expect(find.text('Daily goal: 2100 kcal'), findsOneWidget);
+  });
 
   testWidgets('field errors stay readable on the form background', (
     tester,
@@ -155,4 +196,36 @@ void main() {
       expect(find.text('Enter your email.'), findsOneWidget);
     });
   }
+
+  testWidgets('onboarding errors stay readable on every page colour', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpScreen(tester, Screen.body);
+    await tester.enterText(field('Height (cm)'), '99');
+    await tester.tap(continueButton());
+    await tester.pump();
+
+    expect(find.text('Height must be between 100 and 250 cm.'), findsOneWidget);
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    handle.dispose();
+  });
+
+  testWidgets('height and weight stay reachable with the keyboard up', (
+    tester,
+  ) async {
+    await pumpScreen(tester, Screen.body, size: const Size(320, 568));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(continueButton());
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(continueButton());
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(568 - 300));
+
+    await tester.tap(continueButton());
+    await tester.pump();
+    expect(find.text('Enter your height in cm.'), findsOneWidget);
+  });
 }

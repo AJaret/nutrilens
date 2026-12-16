@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nutrilens/core/api/api_exception.dart';
 import 'package:nutrilens/core/ui/juice.dart';
 import 'package:nutrilens/core/ui/theme.dart';
 
@@ -33,18 +32,6 @@ String? validateNewPassword(String? value) {
     return 'Use $passwordMin to $passwordMax characters.';
   }
   return null;
-}
-
-String errorText(Object error) {
-  final code = error is ApiException ? error.code : null;
-  return switch (code) {
-    'INVALID_CREDENTIALS' => 'Incorrect email or password.',
-    'EMAIL_TAKEN' => 'That email is already registered. Try logging in.',
-    'BAD_USER_INPUT' => 'Please check the details you entered.',
-    ApiException.network =>
-      "Can't reach the server. Check your connection and try again.",
-    _ => 'Something went wrong. Please try again.',
-  };
 }
 
 /// Coral header, mango form and lilac footer, scrolling as one page so the
@@ -193,56 +180,6 @@ class _PasswordFieldState extends State<PasswordField> {
           tooltip: _hidden ? 'Show password' : 'Hide password',
           icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
           onPressed: () => setState(() => _hidden = !_hidden),
-        ),
-      ),
-    );
-  }
-}
-
-class SubmitButton extends StatelessWidget {
-  const SubmitButton({
-    super.key,
-    required this.label,
-    required this.busy,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool busy;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: busy ? null : onPressed,
-      child: busy
-          ? const SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
-          : Text(label),
-    );
-  }
-}
-
-class ErrorBanner extends StatelessWidget {
-  const ErrorBanner(this.message, {super.key});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: Theme.of(context).colorScheme.error,
-          fontWeight: FontWeight.w700,
         ),
       ),
     );
