@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutrilens/api/api_client.dart';
-import 'package:nutrilens/auth/session.dart';
-import 'package:nutrilens/auth/token_store.dart';
+import 'package:nutrilens/core/api/api_client.dart';
+import 'package:nutrilens/core/api/token_store.dart';
+import 'package:nutrilens/features/auth/presentation/session.dart';
 
-import '../support/fakes.dart';
+import '../../../support/fakes.dart';
 
 void main() {
   const saved = Tokens(access: 'a1', refresh: 'r1');

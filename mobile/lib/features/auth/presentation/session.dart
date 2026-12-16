@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:nutrilens/api/api_client.dart';
-import 'package:nutrilens/auth/token_store.dart';
+import 'package:nutrilens/core/api/api_client.dart';
+import 'package:nutrilens/core/api/token_store.dart';
 
 enum SessionStatus { loading, signedOut, signedIn, offline }
 

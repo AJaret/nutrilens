@@ -1,15 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:graphql_flutter/graphql_flutter.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nutrilens/api/api_client.dart';
-import 'package:nutrilens/auth/login_screen.dart';
-import 'package:nutrilens/auth/register_screen.dart';
-import 'package:nutrilens/auth/session.dart';
-import 'package:nutrilens/auth/token_store.dart';
-import 'package:nutrilens/config.dart';
-import 'package:nutrilens/home_screen.dart';
-import 'package:nutrilens/juice.dart';
-import 'package:nutrilens/theme.dart';
+import 'package:nutrilens/core/api/api_client.dart';
+import 'package:nutrilens/core/api/token_store.dart';
+import 'package:nutrilens/core/config.dart';
+import 'package:nutrilens/core/ui/juice.dart';
+import 'package:nutrilens/core/ui/theme.dart';
+import 'package:nutrilens/features/auth/presentation/login_screen.dart';
+import 'package:nutrilens/features/auth/presentation/register_screen.dart';
+import 'package:nutrilens/features/auth/presentation/session.dart';
+import 'package:nutrilens/features/home/presentation/home_screen.dart';
 
 void main() {
   // restore() reads secure storage, which needs the platform channels.

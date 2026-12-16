@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nutrilens/auth/auth_form.dart';
-import 'package:nutrilens/auth/session.dart';
+import 'package:nutrilens/features/auth/presentation/auth_form.dart';
+import 'package:nutrilens/features/auth/presentation/session.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({

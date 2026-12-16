@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nutrilens/auth/session.dart';
+import 'package:nutrilens/features/auth/presentation/session.dart';
 
 import 'fakes.dart';
 

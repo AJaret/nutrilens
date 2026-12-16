@@ -1,5 +1,5 @@
 import 'package:graphql_flutter/graphql_flutter.dart';
-import 'package:nutrilens/auth/token_store.dart';
+import 'package:nutrilens/core/api/token_store.dart';
 
 class ApiException implements Exception {
   const ApiException(this.code);

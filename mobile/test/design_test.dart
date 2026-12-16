@@ -4,7 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nutrilens/auth/token_store.dart';
+import 'package:nutrilens/core/api/token_store.dart';
 import 'package:nutrilens/main.dart';
 
 import 'support/fakes.dart';

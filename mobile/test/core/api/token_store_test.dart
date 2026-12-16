@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutrilens/auth/token_store.dart';
+import 'package:nutrilens/core/api/token_store.dart';
 
 class _BrokenStorage implements FlutterSecureStorage {
   @override

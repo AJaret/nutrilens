@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nutrilens/api/api_client.dart';
-import 'package:nutrilens/juice.dart';
-import 'package:nutrilens/theme.dart';
+import 'package:nutrilens/core/api/api_client.dart';
+import 'package:nutrilens/core/ui/juice.dart';
+import 'package:nutrilens/core/ui/theme.dart';
 
 const nameMax = 120;
 const passwordMin = 8;

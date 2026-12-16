@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nutrilens/auth/session.dart';
-import 'package:nutrilens/juice.dart';
-import 'package:nutrilens/theme.dart';
+import 'package:nutrilens/core/ui/juice.dart';
+import 'package:nutrilens/core/ui/theme.dart';
+import 'package:nutrilens/features/auth/presentation/session.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.session});

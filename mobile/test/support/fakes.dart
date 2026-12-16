@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:graphql_flutter/graphql_flutter.dart';
-import 'package:nutrilens/api/api_client.dart';
-import 'package:nutrilens/auth/token_store.dart';
+import 'package:nutrilens/core/api/api_client.dart';
+import 'package:nutrilens/core/api/token_store.dart';
 
 typedef Handler = FutureOr<Response> Function(Request request);
 

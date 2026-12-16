@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nutrilens/auth/login_screen.dart';
-import 'package:nutrilens/auth/session.dart';
+import 'package:nutrilens/features/auth/presentation/login_screen.dart';
+import 'package:nutrilens/features/auth/presentation/session.dart';
 
-import '../support/fakes.dart';
-import '../support/harness.dart';
+import '../../../support/fakes.dart';
+import '../../../support/harness.dart';
 
 void main() {
   late Harness h;
