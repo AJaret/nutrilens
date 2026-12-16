@@ -25,12 +25,12 @@ The repository holds an 843-line FastAPI scaffold that has never worked end to e
 - Stateless refresh tokens with no server-side revocation for the MVP; document this in the README.
 - GraphiQL and introspection stay enabled publicly as portfolio documentation, protected by depth, alias, and token limits (depth alone does not bound introspection width).
 - The server computes meal item nutrition from food and quantity, and snapshots the food name.
-- Claude implements; the owner supervises through one PR per slice and tests on an Android phone. No emulator is possible on the dev machine (Xen VM without `/dev/kvm`).
+- Claude implements; the owner supervises and tests on an Android phone. No emulator is possible on the dev machine (Xen VM without `/dev/kvm`).
 
 ## Working mode
 
 - TDD: on. Source: owner's global configuration (Strict TDD Mode). Runner: `pytest` inside the compose `api` service.
-- Delivery strategy: `stacked-to-main`, one PR per slice, recorded as the plan the owner approved on 2026-11-06.
+- Delivery: commit directly to `main`, no pull requests. The owner asked for this on 2026-12-15; it was misread as approval to open a PR, and corrected on 2026-12-16. It replaces the earlier plan of one PR per slice.
 - Commits: Conventional Commits, no AI attribution.
 - RDD: off (global), so no native review. Each slice gets an independent diff review.
 
