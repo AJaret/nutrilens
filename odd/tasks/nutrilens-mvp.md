@@ -65,7 +65,12 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 ### Slice 3: Foods and meals
 
 - [x] T3.1 Food catalog seed and search. About 150 common foods per 100 g, taken from USDA FoodData Central SR Legacy with their FDC id. `python -m app.seed` upserts them with stable ids and runs after migrations on start. `foods(search, limit)` needs a signed-in user. Route: one delegated writer (2+ non-trivial files); the parent checks every value against the source.
-- [ ] T3.2 Meal CRUD with server-computed nutrition and name snapshots; add the snapshot column.
+- [ ] T3.2 Meal CRUD with server-computed nutrition and name snapshots. No migration: H2 already added `meal_items.food_name`. Route: one delegated writer (2+ non-trivial files). Rules:
+  - `meals(date)`, `createMeal(input)`, `updateMeal(id, input)`, `deleteMeal(id)`, signed-in users only. The client sends only food ids and quantities; nutrition is `food value * quantity / serving_size`, rounded to 2 decimals per item. Meal totals are the sum of the stored item values.
+  - `updateMeal` replaces the whole meal. An item with the same food and quantity as a stored one keeps its stored row, so editing a note or time never changes past nutrition; any other item is computed from the current catalog.
+  - A day runs between local midnights in the profile timezone. Reading meals without a profile is `BAD_USER_INPUT`.
+  - A missing, malformed, or foreign meal id gives the same `NOT_FOUND`. An unknown or malformed food id is `BAD_USER_INPUT`.
+  - Limits: 1 to 30 items, quantity 0.1 to 5000, notes up to 500 characters, `consumedAt` with an offset, from 2000-01-01 to 24 hours ahead.
 - [ ] T3.3 Flutter daily meal view and add-meal flow.
 
 ### Slice 4: Dashboard
