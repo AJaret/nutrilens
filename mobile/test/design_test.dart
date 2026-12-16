@@ -9,12 +9,18 @@ import 'package:nutrilens/features/profile/presentation/onboarding_cubit.dart';
 
 import 'support/fakes.dart';
 import 'support/harness.dart';
+import 'support/meal_server.dart';
+import 'support/meals.dart';
 
 enum Screen {
   login,
   register,
   home,
   offline,
+  homeMeals,
+  addMeal,
+  foodSearch,
+  grams,
   goal,
   pace,
   about,
@@ -68,17 +74,47 @@ void main() {
     });
     final offline = screen == Screen.offline;
     final onboarding = _onboarding[screen];
-    final h = Harness(
-      FakeLink(
-        (_) => offline
-            ? unreachable()
-            : ok({
-                ...account(name: name, onboarded: onboarding == null),
-                'saveProfile': {'goal': goalJson()},
-              }),
-      ),
+    final server = MealServer(
+      other: (_) => offline
+          ? unreachable()
+          : ok({
+              ...account(name: name, onboarded: onboarding == null),
+              'saveProfile': {'goal': goalJson()},
+            }),
     );
-    if (screen == Screen.home || offline || onboarding != null) {
+    // Long names are the hard case for every meal screen.
+    server.foods.insert(0, {
+      'id': 'f3',
+      'name': 'Very long food name that keeps going ' * 3,
+      'servingSize': 100,
+      'servingUnit': 'g',
+      'calories': 1234,
+    });
+    if (screen == Screen.homeMeals) {
+      for (final type in ['BREAKFAST', 'LUNCH']) {
+        server.add('Bearer a1', {
+          'id': type,
+          'mealType': type,
+          'calories': 1234.5,
+          'items': [
+            {
+              'foodName': 'Very long food name that keeps going ' * 3,
+              'quantity': 1234.5,
+            },
+            {'foodName': 'Egg, boiled', 'quantity': 100},
+          ],
+        });
+      }
+    }
+    final h = Harness(FakeLink(server.call));
+    final mealScreens = {
+      Screen.home,
+      Screen.homeMeals,
+      Screen.addMeal,
+      Screen.foodSearch,
+      Screen.grams,
+    };
+    if (mealScreens.contains(screen) || offline || onboarding != null) {
       h.store.tokens = saved;
     }
     await tester.pumpWidget(h.app());
@@ -89,6 +125,27 @@ void main() {
       await tester.pumpAndSettle();
     }
     if (onboarding != null) await walkTo(tester, onboarding);
+    if (screen.index >= Screen.addMeal.index &&
+        screen.index <= Screen.grams.index) {
+      await tester.tap(find.text('Add meal'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add food'));
+      await tester.pumpAndSettle();
+      if (screen == Screen.addMeal) {
+        await chooseFood(tester, 'Egg, boiled', '150');
+        await tester.tap(find.text('Add food'));
+        await tester.pumpAndSettle();
+        await chooseFood(
+          tester,
+          'Very long food name that keeps going ' * 3,
+          '1234.5',
+        );
+      }
+      if (screen == Screen.grams) {
+        await tester.tap(find.text('Egg, boiled'));
+        await tester.pumpAndSettle();
+      }
+    }
     resize(size, textScale);
     await tester.pumpAndSettle();
   }
@@ -144,7 +201,7 @@ void main() {
 
     expect(find.text('Hi, Ada'), findsOneWidget);
     expect(find.text('Your glass is empty'), findsOneWidget);
-    expect(find.text('Meal logging is coming soon.'), findsOneWidget);
+    expect(find.text('Add your first meal.'), findsOneWidget);
   });
 
   testWidgets('text is set in Sora', (tester) async {
@@ -227,5 +284,29 @@ void main() {
     await tester.tap(continueButton());
     await tester.pump();
     expect(find.text('Enter your height in cm.'), findsOneWidget);
+  });
+
+  testWidgets('the food search field stays visible with the keyboard up', (
+    tester,
+  ) async {
+    await pumpScreen(tester, Screen.foodSearch, size: const Size(320, 568));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+
+    final rect = tester.getRect(find.byType(TextField));
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(568 - 300));
+  });
+
+  testWidgets('the grams question stays reachable with the keyboard up', (
+    tester,
+  ) async {
+    await pumpScreen(tester, Screen.grams, size: const Size(320, 568));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+
+    final rect = tester.getRect(find.text('Add'));
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(568 - 300));
   });
 }

@@ -14,6 +14,9 @@ import 'package:nutrilens/features/auth/presentation/login_screen.dart';
 import 'package:nutrilens/features/auth/presentation/register_screen.dart';
 import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
 import 'package:nutrilens/features/home/presentation/home_screen.dart';
+import 'package:nutrilens/features/meals/data/graphql_meal_repository.dart';
+import 'package:nutrilens/features/meals/domain/meal_repository.dart';
+import 'package:nutrilens/features/meals/presentation/meals_cubit.dart';
 import 'package:nutrilens/features/profile/data/graphql_profile_repository.dart';
 import 'package:nutrilens/features/profile/domain/profile_repository.dart';
 import 'package:nutrilens/features/profile/presentation/onboarding_screen.dart';
@@ -31,6 +34,7 @@ void main() {
     NutriLensApp(
       repository: repository,
       profiles: GraphqlProfileRepository(api: api),
+      meals: GraphqlMealRepository(api: api),
       session: SessionCubit(repository)..restore(),
     ),
   );
@@ -39,45 +43,63 @@ void main() {
 Future<String> _deviceTimezone() async =>
     (await FlutterTimezone.getLocalTimezone()).identifier;
 
-class NutriLensApp extends StatelessWidget {
+class NutriLensApp extends StatefulWidget {
   const NutriLensApp({
     super.key,
     required this.repository,
     required this.profiles,
+    required this.meals,
     required this.session,
     this.timezone = _deviceTimezone,
   });
 
   final AuthRepository repository;
   final ProfileRepository profiles;
+  final MealRepository meals;
   final SessionCubit session;
   final Future<String> Function() timezone;
 
   @override
+  State<NutriLensApp> createState() => _NutriLensAppState();
+}
+
+class _NutriLensAppState extends State<NutriLensApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+
+  @override
   Widget build(BuildContext context) {
+    final timezone = widget.timezone;
     return MultiRepositoryProvider(
       providers: [
-        RepositoryProvider<AuthRepository>.value(value: repository),
-        RepositoryProvider<ProfileRepository>.value(value: profiles),
+        RepositoryProvider<AuthRepository>.value(value: widget.repository),
+        RepositoryProvider<ProfileRepository>.value(value: widget.profiles),
+        RepositoryProvider<MealRepository>.value(value: widget.meals),
       ],
       child: BlocProvider<SessionCubit>.value(
-        value: session,
-        child: MaterialApp(
-          title: 'NutriLens',
-          theme: buildTheme(),
-          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-            value: systemOverlay,
-            child: child!,
-          ),
-          home: BlocBuilder<SessionCubit, SessionState>(
-            builder: (context, state) => switch (state) {
-              SessionLoading() => const _Loading(),
-              SessionSignedIn() => _SignedIn(timezone: timezone),
-              SessionOffline() => _OfflineScreen(
-                onRetry: context.read<SessionCubit>().restore,
-              ),
-              SessionSignedOut() => const _SignedOutFlow(),
-            },
+        value: widget.session,
+        // Screens pushed above home would otherwise stay over the login.
+        child: BlocListener<SessionCubit, SessionState>(
+          listenWhen: (_, state) => state is SessionSignedOut,
+          listener: (_, _) =>
+              _navigator.currentState?.popUntil((route) => route.isFirst),
+          child: MaterialApp(
+            navigatorKey: _navigator,
+            title: 'NutriLens',
+            theme: buildTheme(),
+            builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+              value: systemOverlay,
+              child: child!,
+            ),
+            home: BlocBuilder<SessionCubit, SessionState>(
+              builder: (context, state) => switch (state) {
+                SessionLoading() => const _Loading(),
+                SessionSignedIn() => _SignedIn(timezone: timezone),
+                SessionOffline() => _OfflineScreen(
+                  onRetry: context.read<SessionCubit>().restore,
+                ),
+                SessionSignedOut() => const _SignedOutFlow(),
+              },
+            ),
           ),
         ),
       ),
@@ -101,7 +123,12 @@ class _SignedIn extends StatelessWidget {
         builder: (context, state) => switch (state) {
           ProfileLoading() => const _Loading(),
           ProfileMissing() => OnboardingScreen(timezone: timezone),
-          ProfileReady(:final goal) => HomeScreen(goal: goal),
+          ProfileReady(:final goal) => BlocProvider(
+            // Only once the profile exists, and per account.
+            create: (context) =>
+                MealsCubit(context.read<MealRepository>())..load(),
+            child: HomeScreen(goal: goal),
+          ),
           ProfileFailed() => _OfflineScreen(
             onRetry: context.read<ProfileCubit>().load,
           ),

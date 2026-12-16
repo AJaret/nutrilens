@@ -5,6 +5,7 @@ import 'package:nutrilens/core/api/api_client.dart';
 import 'package:nutrilens/features/auth/data/graphql_auth_repository.dart';
 import 'package:nutrilens/features/auth/domain/auth_repository.dart';
 import 'package:nutrilens/features/auth/presentation/session_cubit.dart';
+import 'package:nutrilens/features/meals/data/graphql_meal_repository.dart';
 import 'package:nutrilens/features/profile/data/graphql_profile_repository.dart';
 import 'package:nutrilens/features/profile/presentation/onboarding_cubit.dart';
 import 'package:nutrilens/main.dart';
@@ -16,6 +17,7 @@ class Harness {
     api = apiClient(link, store);
     repository = GraphqlAuthRepository(api: api, tokens: store);
     profiles = GraphqlProfileRepository(api: api);
+    meals = GraphqlMealRepository(api: api);
     session = SessionCubit(repository);
   }
 
@@ -24,11 +26,13 @@ class Harness {
   late final ApiClient api;
   late final GraphqlAuthRepository repository;
   late final GraphqlProfileRepository profiles;
+  late final GraphqlMealRepository meals;
   late final SessionCubit session;
 
   Widget app({Future<String> Function()? timezone}) => NutriLensApp(
     repository: repository,
     profiles: profiles,
+    meals: meals,
     session: session,
     timezone: timezone ?? () async => 'Europe/Madrid',
   );

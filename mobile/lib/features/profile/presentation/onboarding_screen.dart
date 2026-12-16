@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nutrilens/core/ui/decimal.dart';
 import 'package:nutrilens/core/ui/juice.dart';
 import 'package:nutrilens/core/ui/theme.dart';
 import 'package:nutrilens/core/ui/widgets.dart';
@@ -17,24 +18,13 @@ const _months = [
 const _heightRange = (100.0, 250.0);
 const _weightRange = (30.0, 300.0);
 
-final _decimal = RegExp(r'^\d+(?:[.,]\d+)?$');
-
-/// Digits with an optional comma or dot decimal; anything else (NaN,
-/// Infinity, 1e2) is junk.
-double? _parse(String? text) {
-  final value = (text ?? '').trim();
-  return _decimal.hasMatch(value)
-      ? double.tryParse(value.replaceFirst(',', '.'))
-      : null;
-}
-
 String? _validate(
   String? text,
   String label,
   String unit,
   (double, double) range,
 ) {
-  final value = _parse(text);
+  final value = parseDecimal(text);
   if (value == null) {
     return 'Enter your ${label.toLowerCase()} in $unit.';
   }
@@ -74,7 +64,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _continue(OnboardingState s) {
     if (s.step == OnboardingStep.body) {
       if (!_form.currentState!.validate()) return;
-      _cubit.setBody(_parse(_height.text)!, _parse(_weight.text)!);
+      _cubit.setBody(parseDecimal(_height.text)!, parseDecimal(_weight.text)!);
     }
     _cubit.next();
   }

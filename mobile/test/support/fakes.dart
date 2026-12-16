@@ -65,6 +65,7 @@ Map<String, dynamic> goalJson({num target = 2100}) => {
 Map<String, dynamic> account({String name = 'Ada', bool onboarded = true}) => {
   'me': userJson(name: name),
   'profile': onboarded ? {'goal': goalJson()} : null,
+  'meals': <Object>[],
 };
 
 class MemoryTokenStore implements TokenStore {

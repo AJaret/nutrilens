@@ -1,6 +1,6 @@
 # NutriLens mobile
 
-Flutter client. Today it has login, register, and a persisted session. Android is the platform verified so far; the code in `lib/` is cross-platform and the iOS runner is added separately.
+Flutter client. Today it has login, register, a persisted session, onboarding, and today's meals (list, add, delete). Android is the platform verified so far; the code in `lib/` is cross-platform and the iOS runner is added separately.
 
 ## Run
 

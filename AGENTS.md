@@ -113,7 +113,7 @@ Conventions:
 - `data/`: the repository implementation over `ApiClient`.
 - `presentation/`: cubits (`flutter_bloc`) and screens. Screens never call the API directly.
 
-Use a Cubit by default, and a Bloc only when events need handling such as debounce. Keep `setState` for state only one widget cares about. Do not add use-case classes, duplicate models, or another HTTP library (`graphql_flutter` already brings one). `core` never imports a feature. Check `isClosed` before emitting after an await in screen-scoped cubits.
+Use a Cubit by default, and a Bloc only when events need handling such as debounce (food search is the one Bloc). Keep `setState` for state only one widget cares about. Do not add use-case classes, duplicate models, or another HTTP library (`graphql_flutter` already brings one). `core` never imports a feature. Check `isClosed` before emitting after an await in screen-scoped cubits.
 
 ## Mobile Design
 
@@ -149,12 +149,12 @@ Tests abort unless `POSTGRES_DB` ends with `_test`.
 
 - No refresh token revocation; no rate limiting on login
 - Test suite covers migrations, enum persistence, the GraphQL shell, auth, profile and goals, settings, the food catalog, seeding, food search, and meals
-- Flutter app covers auth and onboarding; the saved profile cannot be edited yet; not yet built or run on iOS
+- Flutter app covers auth, onboarding, and today's meals (list, add, delete); the saved profile cannot be edited yet; a meal cannot be edited and its day and time cannot be chosen; not yet built or run on iOS
 - No Next.js app scaffold yet
 
 ## Next Recommended Work
 
-Follow `odd/tasks/nutrilens-mvp.md`. Next: the Flutter daily meals view and add-meal flow (T3.3).
+Follow `odd/tasks/nutrilens-mvp.md`. Next: daily summary (T4.1).
 
 ## Working Rules For Future Agents
 

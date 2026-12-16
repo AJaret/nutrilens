@@ -119,6 +119,15 @@ ThemeData buildTheme() {
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(foregroundColor: ink),
     ),
+    // Mango keeps white fields and the error colour readable in a dialog.
+    dialogTheme: DialogThemeData(
+      backgroundColor: mango,
+      titleTextStyle: base.textTheme.titleLarge!.copyWith(
+        color: ink,
+        fontWeight: FontWeight.w800,
+      ),
+      contentTextStyle: base.textTheme.bodyLarge!.copyWith(color: ink),
+    ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: ink),
   );
 }

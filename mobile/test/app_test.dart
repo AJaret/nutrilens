@@ -48,6 +48,8 @@ void main() {
     await h.session.restore();
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
 

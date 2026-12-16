@@ -42,6 +42,8 @@ void main() {
       switch (r.operation.operationName) {
         case 'Me':
           return ok({'me': userJson()});
+        case 'Meals':
+          return ok({'meals': <Object>[]});
         case 'Profile':
           return profileDown ? unreachable() : ok({'profile': profile});
         case 'SaveProfile':
