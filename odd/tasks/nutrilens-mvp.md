@@ -65,7 +65,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 ### Slice 3: Foods and meals
 
 - [x] T3.1 Food catalog seed and search. About 150 common foods per 100 g, taken from USDA FoodData Central SR Legacy with their FDC id. `python -m app.seed` upserts them with stable ids and runs after migrations on start. `foods(search, limit)` needs a signed-in user. Route: one delegated writer (2+ non-trivial files); the parent checks every value against the source.
-- [ ] T3.2 Meal CRUD with server-computed nutrition and name snapshots. No migration: H2 already added `meal_items.food_name`. Route: one delegated writer (2+ non-trivial files). Rules:
+- [x] T3.2 Meal CRUD with server-computed nutrition and name snapshots. No migration: H2 already added `meal_items.food_name`. Route: one delegated writer (2+ non-trivial files). Rules:
   - `meals(date)`, `createMeal(input)`, `updateMeal(id, input)`, `deleteMeal(id)`, signed-in users only. The client sends only food ids and quantities; nutrition is `food value * quantity / serving_size`, rounded to 2 decimals per item. Meal totals are the sum of the stored item values.
   - `updateMeal` replaces the whole meal. An item with the same food and quantity as a stored one keeps its stored row, so editing a note or time never changes past nutrition; any other item is computed from the current catalog.
   - A day runs between local midnights in the profile timezone. Reading meals without a profile is `BAD_USER_INPUT`.
@@ -121,6 +121,8 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 - 2026-12-16: T3.1 done in `673d9e3` on `feat/food-catalog`; route: one delegated writer, reviewed and rerun by the parent. 158 foods; the parent compared every value with the USDA files: no mismatch. RED: missing `seed` module; later, commas in a query found nothing. GREEN: 227 tests. On the running API: the restart seeded the empty table, a second seed changed no row, searches and the unauthenticated error work. Names are English only, so Spanish searches find nothing. Trimming plurals is loose ("peas" also finds "Peach"), accepted for a small catalog.
 
+- 2026-12-16: T3.2 done in `ba6f31d` on `feat/meals`; route: one delegated writer, reviewed and rerun by the parent. RED: missing `meal_service`, then 65 failures before the schema was wired. GREEN: 295 tests. On the running API with two users: nutrition checked by hand, a 23:30 meal in Mexico City stays on its local day, a note edit keeps the items, another user's meal is `NOT_FOUND`, and 40 simultaneous edits left one consistent meal. The concurrent case has no automated test. `createMeal` has no duplicate protection: a retry after a lost response can log the meal twice, so T3.3 must handle it.
+
 ## Next step
 
-T3.2: meal CRUD with server-computed nutrition. Try the iOS build on the owner's Mac when convenient.
+T3.3: Flutter daily meal view and add-meal flow. Try the iOS build on the owner's Mac when convenient.
