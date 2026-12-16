@@ -18,7 +18,7 @@ The repository holds an 843-line FastAPI scaffold that has never worked end to e
 
 ## Constraints and decisions
 
-- Stack: Python, FastAPI, Strawberry GraphQL at `/graphql`, SQLAlchemy 2 async with psycopg, Alembic, PostgreSQL 16. Flutter client uses `graphql_flutter`.
+- Stack: Python, FastAPI, Strawberry GraphQL at `/graphql`, SQLAlchemy 2 async with psycopg, Alembic, PostgreSQL 16. Flutter client uses `graphql_flutter`. It already brings the `http` package, so no other HTTP library. No use-case classes or duplicate models while the rules live in the backend.
 - REST remains only for `GET /` and `GET /health`.
 - `PyJWT` replaces `python-jose`; `pwdlib[argon2]` replaces `passlib`.
 - Open one database session per resolver: async field resolvers can run concurrently, so a request-wide session is unsafe.
@@ -59,6 +59,7 @@ Route: delegated, one sequential writer per task (2+ non-trivial files each), th
 
 - [x] T2.1 Profile mutation and query; goal recalculation with tests covering the ported formulas; reject future birth dates and unknown timezones as `BAD_USER_INPUT`.
 - [x] T2.2 App redesign, requested by the owner on 2026-12-15 because the stock Material look is too plain: agree the visual direction first, then a shared theme and components, applied to login, register, and home. Must come before any new screen.
+- [ ] T2.2b App architecture, requested by the owner on 2026-12-16: Cubit (`flutter_bloc`) for state, code grouped by feature with domain, data, and presentation layers. No visible change. Must come before onboarding. Route: file moves inline, then one delegated writer (2+ non-trivial files).
 - [ ] T2.3 Flutter onboarding flow, built on the new design.
 
 ### Slice 3: Foods and meals
